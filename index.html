@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Science3-8 Project Portal">
+  <title>Science3-8 | Portal</title>
+
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+
+<body>
+  <header class="header">
+    <a href="./" class="logo">
+      <span class="logo-mark">S<span>3</span></span>
+      <span>SCIENCE<span class="logo-accent">3-8</span></span>
+    </a>
+
+    <nav>
+      <a href="#projects">Projects</a>
+      <a href="#updates">Updates</a>
+      <a href="#about">About</a>
+    </nav>
+
+    <button id="themeToggle" class="theme-toggle">
+      ☼
+    </button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <p class="eyebrow">PERSONAL PROJECT HUB</p>
+
+        <h1>
+          Ideas into<br>
+          <span>experiments.</span>
+        </h1>
+
+        <p class="description">
+          Science3-8 のプロジェクト、実験、
+          Webアプリケーションをまとめたポータルサイトです。
+        </p>
+
+        <a href="#projects" class="primary-button">
+          プロジェクトを見る ↗
+        </a>
+      </div>
+
+      <div class="hero-decoration">
+        <div class="orbit orbit-1"></div>
+        <div class="orbit orbit-2"></div>
+        <div class="orbit orbit-3"></div>
+        <div class="core">
+          <strong>S</strong>
+          <small>3—8</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="projects">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">01 / PROJECT DIRECTORY</p>
+          <h2>Projects<span>.</span></h2>
+        </div>
+
+        <p class="section-description">
+          公開中のサイトや開発中のプロジェクトにアクセスできます。
+        </p>
+      </div>
+
+      <div class="project-grid">
+
+        <a href="sample/" class="project-card">
+          <div class="card-top">
+            <span>PROJECT 001</span>
+            <span class="status">● 公開中</span>
+          </div>
+
+          <div class="project-icon">⌘</div>
+
+          <h3>Sample</h3>
+
+          <p>
+            サンプルサイト。
+            サイトの概要や用途をここに記載できます。
+          </p>
+
+          <div class="card-bottom">
+            <span>OPEN PROJECT</span>
+            <strong>↗</strong>
+          </div>
+        </a>
+
+        <a href="test/" class="project-card">
+          <div class="card-top">
+            <span>PROJECT 002</span>
+            <span class="status">● 公開中</span>
+          </div>
+
+          <div class="project-icon">⌁</div>
+
+          <h3>Test</h3>
+
+          <p>
+            テスト・開発用サイト。
+            実験的な機能や検証ページをまとめます。
+          </p>
+
+          <div class="card-bottom">
+            <span>OPEN PROJECT</span>
+            <strong>↗</strong>
+          </div>
+        </a>
+
+        <div class="project-card placeholder">
+          <div class="card-top">
+            <span>PROJECT 003</span>
+            <span>PLANNED</span>
+          </div>
+
+          <div class="project-icon">＋</div>
+
+          <h3>Next Project</h3>
+
+          <p>
+            新しいプロジェクトを追加するためのスペースです。
+          </p>
+
+          <div class="card-bottom">
+            <span>COMING SOON</span>
+            <strong>＋</strong>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="section" id="updates">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">02 / CHANGELOG</p>
+          <h2>Updates<span>.</span></h2>
+        </div>
+      </div>
+
+      <div class="update-list">
+        <article class="update-item">
+          <time>2026.12.28</time>
+          <span class="update-tag">PORTAL</span>
+          <p>Science3-8 ポータルサイトを公開。</p>
+        </article>
+
+        <article class="update-item">
+          <time>—</time>
+          <span class="update-tag">INFO</span>
+          <p>次回の更新情報はここに追加できます。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="about" id="about">
+      <div>
+        <p class="eyebrow">03 / ABOUT</p>
+        <h2>
+          Explore.<br>
+          Build.<br>
+          <span>Improve.</span>
+        </h2>
+      </div>
+
+      <div class="about-text">
+        <p>
+          Science3-8 は、さまざまなアイデアや技術を試し、
+          形にしていくためのプロジェクトハブです。
+        </p>
+
+        <p class="muted">
+          個人プロジェクト、研究・開発、Webアプリケーションなど、
+          幅広い活動をまとめて公開する場所として利用できます。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-logo">SCIENCE3-8</div>
+    <p>© <span id="year"></span> Science3-8</p>
+    <a href="#">BACK TO TOP ↑</a>
+  </footer>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
