@@ -50,6 +50,8 @@ a{color:var(--acc)}
 <div class="row"><button id="ask" hidden>傾向とおすすめを聞く</button></div><p id="aimsg" role="status">この機能は、claude.aiでこのページを開いたときに使えます。</p><div id="ai" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><ol id="src_"></ol></section>
 <section data-v="まとめ・比較"><h2>A4レポート</h2><p>上の開始日・終了日と絞り込みの内容を、グラフ付きの1枚にまとめます。</p><div class="row"><button id="a4">1枚のPDFで保存</button><button id="full">詳細版PDF（複数ページ）で保存</button></div><p id="a4msg" role="status"></p><img id="a4view" alt="A4レポートのプレビュー" style="max-width:100%;border:1px solid var(--line)" hidden><h2>年間まとめ</h2><select id="year" aria-label="年"></select><div id="wrap"></div><div class="row"><button id="img">この年のまとめ画像を保存</button></div><p id="imgmsg" role="status"></p>
 <h2>期間の比較</h2><div class="cols" id="cmp"></div></section>
+<section data-v="ジャケット"><h2>コラージュ作成</h2><p>画面上部の期間と絞り込みで、よく聴いたアルバムを並べます。</p><div class="row"><select id="size" aria-label="並べる数"><option value="3">3×3</option><option value="4">4×4</option><option value="5">5×5</option></select><button id="mk">作成して保存</button></div><p id="mkmsg" role="status"></p><img id="mkview" alt="コラージュのプレビュー" style="max-width:100%" hidden>
+<h2>ジャケットがないアルバム</h2><p>MusicBrainzで検索して紐付けるか、手元の画像を指定できます。紐付けはこのツール内だけに反映されます。</p><ol id="missing"></ol><h2>紐付けたアルバム</h2><ol id="linked"></ol></section>
 <section data-v="表記ゆれ"><h2>表記ゆれの統合</h2><p>大文字と小文字、全角と半角、空白の違いは自動でまとめます。別名やカバー動画の題名は、ここで指定してください。指定はこのブラウザに保存されます。</p>
 <div class="row"><select id="kind" aria-label="種類"><option value="a">アーティスト</option><option value="t">曲名</option></select><input id="src" list="names" placeholder="まとめる名前"><input id="dst" list="names" placeholder="まとめ先の名前"><button id="add">統合する</button></div><datalist id="names"></datalist><ol id="rules"></ol><h2>設定の保存と読み込み</h2><p>統合とグループ分けをファイルに保存し、別の端末でも読み込めます。</p><div class="row"><button id="exp">設定を保存</button><label>読み込む <input type="file" id="imp" accept=".json"></label></div><p id="setmsg" role="status"></p><h2>統合の候補</h2><p>自動で見つけた候補です。内容を確かめてから統合してください。</p><ol id="sugg"></ol></section>
 <dialog id="dlg"><div id="detail"></div><form method="dialog"><button>閉じる</button></form></dialog>
@@ -74,7 +76,7 @@ async function load(files){
      if(isF){if(o.score===1)likes.add(o.recording_mbid||o.recording_msid);continue}
      const id=o.listened_at+'|'+o.recording_msid;if(seen.has(id)){dup++;continue}seen.add(id);
      const m=o.track_metadata,x=m.mbid_mapping,d=new Date(o.listened_at*1000);
-     out.push({cover:x?.caa_id&&x.caa_release_mbid?`https://coverartarchive.org/release/${encodeURIComponent(x.caa_release_mbid)}/${encodeURIComponent(x.caa_id)}-250.jpg`:'',d,day:day(d),t:m.track_name,a:m.artist_name,al:m.release_name||'',as:x?.artists?.length?x.artists.map(v=>v.artist_credit_name):[m.artist_name],ids:[x?.recording_mbid,o.recording_msid]});
+     out.push({rel:x?.release_mbid||'',cover:x?.caa_id&&x.caa_release_mbid?`https://coverartarchive.org/release/${encodeURIComponent(x.caa_release_mbid)}/${encodeURIComponent(x.caa_id)}-250.jpg`:'',d,day:day(d),t:m.track_name,a:m.artist_name,al:m.release_name||'',as:x?.artists?.length?x.artists.map(v=>v.artist_credit_name):[m.artist_name],ids:[x?.recording_mbid,o.recording_msid]});
     }catch{bad++}
    }
   }
@@ -124,15 +126,15 @@ function draw(){
 function group(rows,f){const m=new Map;for(const r of rows){const k=f(r);(m.get(k)||m.set(k,[]).get(k)).push(r)}return m}
 const mon=r=>r.day.slice(0,7);
 function extra(R){
- btns('views',['概要','ランキング','発見','分析','傾向・おすすめ','まとめ・比較','表記ゆれ'],view,v=>view=v);
+ btns('views',['概要','ランキング','発見','分析','傾向・おすすめ','まとめ・比較','ジャケット','表記ゆれ'],view,v=>view=v);
  document.querySelectorAll('section').forEach(e=>e.hidden=e.dataset.v!==view);
- $('filter').hidden=!['概要','ランキング','分析','傾向・おすすめ','まとめ・比較'].includes(view);
+ $('filter').hidden=!['概要','ランキング','分析','傾向・おすすめ','まとめ・比較','ジャケット'].includes(view);
  $('trend').innerHTML='<table><tr><th>月</th>'+[1,2,3,4,5].map(i=>`<th>${i}位</th>`).join('')+'</tr>'+[...group(R,mon)].map(([m,r])=>`<tr><th>${m}</th>`+count(r,keyA).slice(0,5).map(x=>`<td>${esc(x.name)}（${x.n}）</td>`).join('')+'</tr>').join('')+'</table>';
  const dy=[];for(const [d,r] of group(R,r=>r.day))for(const x of count(r,keyT))if(x.n>1)dy.push({...x,sub:x.sub+' / '+d});
  $('daily').innerHTML=list(dy.sort((a,b)=>b.n-a.n));
  const st=[];let p;for(const r of R){const k=keyT(r)[0][0];if(p&&p.k===k)p.n++;else st.push(p={k,n:1,name:r.t,sub:r.a+' / '+r.day})}
  $('streak').innerHTML=list(st.filter(x=>x.n>1).sort((a,b)=>b.n-a.n));
- more_(R);tend(R);
+ more_(R);tend(R);jackets(R);
  opts('month',[...new Set(data.map(mon))]);const M=$('month').value;
  $('news').innerHTML=[['アーティスト',keyA],['曲',keyT]].map(([n,f])=>{const L=count(data,f).filter(x=>mon(x.rows[0])===M);
   return`<div><h2>${n} ${L.length}件</h2><ol>${L.slice(0,15).map(x=>li(x.n,x.rows.some(r=>mon(r)>M)?'翌月以降も再生':'',x.name,L[0].n)).join('')}</ol></div>`}).join('');
@@ -217,12 +219,13 @@ function detailPages(R){
  const ai=$('ai').textContent;if(ai){g||page();F(20,'#14213d');const lines=[];for(const par of ai.split('\n')){let l='';for(const ch of par){if(g.measureText(l+ch).width>1100){lines.push(l);l=''}l+=ch}lines.push(l)}section('Claudeによる傾向分析とおすすめ',lines.map(l=>[l,'','']))}
  return pages;
 }
-$('exp').onclick=async()=>{const t=JSON.stringify({rules,groups}),name='analyzer-settings.json';try{if(dl)await dl.save({filename:name,data:t});else if(!window.claude?.use){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t]));a.download=name;a.click()}else throw 0;$('setmsg').textContent='設定を書き出しました。'}catch{$('setmsg').textContent='設定を保存できませんでした。'}};
+$('exp').onclick=async()=>{const t=JSON.stringify({rules,groups,links}),name='analyzer-settings.json';try{if(dl)await dl.save({filename:name,data:t});else if(!window.claude?.use){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t]));a.download=name;a.click()}else throw 0;$('setmsg').textContent='設定を書き出しました。'}catch{$('setmsg').textContent='設定を保存できませんでした。'}};
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text()),str=v=>typeof v==='string';
  if(!Array.isArray(j.rules)||!j.groups)throw 0;
  for(const x of j.rules)if(Array.isArray(x)&&(x[0]==='a'||x[0]==='t')&&str(x[1])&&str(x[2])){rules=rules.filter(y=>!(y[0]===x[0]&&low(y[1])===low(x[1])));rules.push(x.slice(0,3))}
  for(const v of Object.values(j.groups))if(Array.isArray(v)&&str(v[0])&&str(v[1]))groups[low(v[0])]=[v[0],v[1]];
- saveGroups();saveRules();$('setmsg').textContent='設定を読み込みました。'}catch{$('setmsg').textContent='読み込めませんでした。このツールで保存した設定ファイルを選んでください。'}e.target.value=''};
+ for(const [k,v] of Object.entries(j.links||{})){if(str(v?.img)&&v.img.startsWith('data:image/'))links[k]={img:v.img};else if(str(v?.id)&&uuid(v.id))links[k]={id:v.id,title:String(v.title||'')}}
+ saveLinks();saveGroups();saveRules();$('setmsg').textContent='設定を読み込みました。'}catch{$('setmsg').textContent='読み込めませんでした。このツールで保存した設定ファイルを選んでください。'}e.target.value=''};
 $('gadd').onclick=()=>{const a=$('ga').value.trim(),g=$('gn').value.trim();if(!a||!g)return;groups[low(a)]=[a,g];$('ga').value='';saveGroups()};
 $('members').onclick=e=>{const k=e.target.dataset.g;if(k!==undefined){delete groups[k];saveGroups()}};
 $('sugg').onclick=e=>{const i=e.target.dataset.s;if(i!==undefined){rules.push(sugg[i]);saveRules()}};
@@ -241,12 +244,45 @@ $('ask').onclick=async()=>{if(!picks?.length)return;$('ask').disabled=true;$('ai
   $('src_').replaceChildren(...(res.sources||[]).filter(x=>/^https?:/.test(x.url)).map(x=>{const l=document.createElement('li'),a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.textContent=x.title||x.url;l.append(a);return l}));
  }catch(e){$('aimsg').textContent='回答を取得できませんでした。時間をおいてもう一度お試しください。'}
  $('ask').disabled=false};
-function covers(){if(window.claude?.use)return;$('rank').querySelectorAll('li[data-k]').forEach(el=>{const u=tab!=='アーティスト'&&cur.L[el.dataset.k].rows.find(r=>r.cover)?.cover;if(!u)return;const i=new Image(40,40);i.src=u;i.alt='';i.loading='lazy';i.style.marginRight='8px';i.style.verticalAlign='middle';i.onerror=()=>i.remove();el.firstElementChild.prepend(i)})}
+let links={};try{links=JSON.parse(localStorage.getItem('links'))||{}}catch{}
+const web=()=>!window.claude?.use;
+const uuid=v=>/^[0-9a-f-]{36}$/i.test(v);
+function coverFor(k,rows){const l=links[k];if(l?.img)return l.img;if(!web())return'';return l?.id?`https://coverartarchive.org/release/${l.id}/front-250`:rows.find(r=>r.cover)?.cover||''}
+const thumb=(u,n)=>{const i=new Image(n,n);i.alt='';i.loading='lazy';i.style.cssText='object-fit:cover;margin-right:8px;vertical-align:middle';i.onerror=()=>i.remove();i.src=u;return i};
+function covers(){if(tab==='アーティスト')return;$('rank').querySelectorAll('li[data-k]').forEach(el=>{const x=cur.L[el.dataset.k],r=x.rows[0],u=coverFor(keyAl(r)[0]?.[0],x.rows);if(u)el.firstElementChild.prepend(thumb(u,40))})}
+function jackets(R){const all_=count(data,keyAl),miss=all_.filter(x=>!links[x.k]&&!x.rows.some(r=>r.cover));
+ $('missing').innerHTML=miss.slice(0,40).map(x=>`<li><span>${esc(x.name)}<small>${esc(x.sub)}（${x.n}回）</small></span><button data-al="${esc(x.k)}">検索</button></li>`).join('')||'<li>ありません</li>';
+ $('linked').innerHTML=all_.filter(x=>links[x.k]).map(x=>`<li><span>${esc(x.name)}<small>${esc(links[x.k].title||'手元の画像')}</small></span><span><button data-al="${esc(x.k)}">変更</button> <button data-un="${esc(x.k)}">解除</button></span></li>`).join('')||'<li>まだありません</li>'}
+function saveLinks(){try{localStorage.setItem('links',JSON.stringify(links))}catch{$('mkmsg').textContent='ブラウザの保存容量が足りません。設定をファイルに保存してください。'}draw()}
+let last=0;async function mb(path){const wait=last+1100-Date.now();last=Date.now()+Math.max(0,wait);if(wait>0)await new Promise(r=>setTimeout(r,wait));const r=await fetch('https://musicbrainz.org/ws/2/'+path);if(!r.ok)throw 0;return r.json()}
+const credit=r=>(r['artist-credit']||[]).map(a=>a.name+(a.joinphrase||'')).join('');
+function search(x){
+ $('detail').innerHTML=`<h2>${esc(x.name)}</h2><div class="row"><input id="sa" aria-label="アルバム名" value="${esc(x.name)}"><input id="sb" aria-label="アーティスト名" placeholder="アーティスト名（空でも可）" value="${esc(x.sub)}"><button id="go">検索</button></div><p id="smsg" role="status"></p><ol id="hits"></ol><p>手元の画像を使う: <input type="file" id="own" accept="image/*"></p>`;
+ if(!$('dlg').open)$('dlg').showModal();
+ $('go').onclick=async()=>{if(!web()){$('smsg').textContent='検索は、ダウンロード版かGitHub Pages版で使えます。';return}
+  const q=v=>v.replace(/["\\]/g,' ').trim(),a=q($('sa').value),b=q($('sb').value);if(!a)return;$('smsg').textContent='検索中…';
+  try{const j=await mb('release?fmt=json&limit=8&query='+encodeURIComponent(`release:"${a}"`+(b?` AND artist:"${b}"`:'')));
+   $('smsg').textContent=j.releases.length?'正しいものを選んでください。':'見つかりません。題名から「Cover」などを消すか、アーティスト名を空にしてください。';
+   $('hits').replaceChildren(...j.releases.filter(r=>uuid(r.id)).map(r=>{const l=document.createElement('li'),n=document.createElement('span'),btn=document.createElement('button');n.textContent=`${r.title} / ${credit(r)} ${r.date||''} ${r['track-count']||''}曲`;n.prepend(thumb(`https://coverartarchive.org/release/${r.id}/front-250`,56));btn.textContent='紐付ける';btn.onclick=()=>{links[x.k]={id:r.id,title:r.title};$('dlg').close();saveLinks()};l.append(n,btn);return l}))
+  }catch{$('smsg').textContent='検索できませんでした。少し待ってもう一度お試しください。'}};
+ $('own').onchange=async e=>{try{const m=await createImageBitmap(e.target.files[0]),c=document.createElement('canvas'),d=Math.min(m.width,m.height);c.width=c.height=500;c.getContext('2d').drawImage(m,(m.width-d)/2,(m.height-d)/2,d,d,0,0,500,500);links[x.k]={img:c.toDataURL('image/jpeg',.85)};$('dlg').close();saveLinks()}catch{$('smsg').textContent='画像を読み込めませんでした。'}}}
+function albumInfo(x){const rows=data.filter(r=>keyAl(r)[0]?.[0]===x.k),T=count(rows,keyT),M=[...group(rows,mon)],max=Math.max(...M.map(m=>m[1].length)),id=links[x.k]?.id||rows.find(r=>r.rel)?.rel;
+ $('detail').innerHTML=`<h2>${esc(x.name)}</h2><p>${esc(x.sub)}</p><div id="art"></div><p>${rows.length}回再生。初めて聴いた日は${rows[0].day}、最後は${rows.at(-1).day}。</p><h2>聴いた曲</h2><ol>${list(T,100)}</ol><h2>月ごと</h2><ol>${M.map(([m,r])=>li(r.length,'',m,max)).join('')}</ol><div id="info"></div>`;
+ const u=coverFor(x.k,rows);if(u)$('art').append(thumb(u,180));$('dlg').showModal();
+ if(!id||!uuid(id)||!web())return;const box=$('info');box.textContent='発売日と収録曲を取得中…';
+ mb(`release/${id}?fmt=json&inc=recordings+artist-credits`).then(j=>{box.innerHTML=`<h2>収録曲</h2><p>発売日: ${esc(j.date||'不明')}</p><ol>${(j.media||[]).flatMap(m=>m.tracks||[]).map(t=>`<li><span>${esc(t.position)}. ${esc(t.title)}</span></li>`).join('')}</ol><p><a href="https://musicbrainz.org/release/${id}" target="_blank" rel="noopener">MusicBrainzで開く</a></p>`}).catch(()=>box.textContent='収録曲を取得できませんでした。')}
+async function collage(){const n=+$('size').value,L=count(picks||[],keyAl).slice(0,n*n);if(!L.length){$('mkmsg').textContent='アルバムの記録がありません。';return}$('mkmsg').textContent='画像を集めています…';
+ const S=1500/n,c=document.createElement('canvas');c.width=c.height=1500;const g=c.getContext('2d');g.fillStyle='#14213d';g.fillRect(0,0,1500,1500);
+ await Promise.all(L.map((x,i)=>new Promise(done=>{const X=i%n*S,Y=Math.floor(i/n)*S,text=()=>{g.fillStyle='#e8eefb';g.font=`700 ${S/13}px sans-serif`;g.fillText(x.name,X+16,Y+S/2,S-32);g.fillText(x.sub,X+16,Y+S/2+S/9,S-32);done()},u=coverFor(x.k,x.rows);if(!u)return text();const m=new Image;m.crossOrigin='anonymous';m.onload=()=>{const d=Math.min(m.width,m.height);g.drawImage(m,(m.width-d)/2,(m.height-d)/2,d,d,X,Y,S,S);done()};m.onerror=text;m.src=u})));
+ try{const b=await new Promise(r=>c.toBlob(r,'image/png'));$('mkview').src=c.toDataURL('image/jpeg',.85);$('mkview').hidden=false;if(dl)await dl.save({filename:'collage.png',data:b});else if(web()){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='collage.png';a.click()}else throw 0;$('mkmsg').textContent='画像を書き出しました。'}catch{$('mkmsg').textContent='保存できませんでした。プレビューを長押しか右クリックで保存してください。'}}
+$('mk').onclick=collage;
+const pick=k=>count(data,keyAl).find(x=>x.k===k);
+$('missing').onclick=$('linked').onclick=e=>{const d=e.target.dataset;if(d.al!==undefined)search(pick(d.al));else if(d.un!==undefined){delete links[d.un];saveLinks()}};
 function compare(){$('cmp').querySelectorAll('[data-side]').forEach(e=>{const [f,t]=[...e.querySelectorAll('input')].map(i=>i.value),r=data.filter(r=>r.day>=f&&r.day<=t),n=new Set(r.map(x=>x.day)).size;
  e.querySelector('div').innerHTML=`<p>${r.length}回、1日あたり${n?(r.length/n).toFixed(1):0}回</p><ol>${list(count(r,keyA))}</ol>`})}
 function initCompare(){const first=all[0].day,last=all.at(-1).day,mid=day(new Date((+all[0].d+ +all.at(-1).d)/2));
  $('cmp').innerHTML=[['期間A',first,mid],['期間B',mid,last]].map(([n,f,t])=>`<div data-side><b>${n}</b><div class="row"><input type="date" value="${f}" aria-label="${n}の開始"><input type="date" value="${t}" aria-label="${n}の終了"></div><div></div></div>`).join('');compare()}
-function detail(x){const all_=data.filter(r=>[keyA,keyT,keyAl][tab==='アーティスト'?0:tab==='アルバム'?2:1](r).some(k=>k[0]===x.k)),m=count(all_,r=>[[mon(r),mon(r),'']]).sort((a,b)=>a.k.localeCompare(b.k)),h=count(all_,r=>[[r.d.getHours(),r.d.getHours()+'時台','']])[0],max=Math.max(...m.map(v=>v.n));
+function detail(x){if(tab==='アルバム')return albumInfo(x);const all_=data.filter(r=>[keyA,keyT,keyAl][tab==='アーティスト'?0:tab==='アルバム'?2:1](r).some(k=>k[0]===x.k)),m=count(all_,r=>[[mon(r),mon(r),'']]).sort((a,b)=>a.k.localeCompare(b.k)),h=count(all_,r=>[[r.d.getHours(),r.d.getHours()+'時台','']])[0],max=Math.max(...m.map(v=>v.n));
  $('detail').innerHTML=`<h2>${esc(x.name)}</h2><p>全期間で${all_.length}回。初めて聴いた日は${all_[0].day}、最後は${all_.at(-1).day}。よく聴くのは${h.name}です。</p><ol>${m.map(v=>li(v.n,'',v.name,max)).join('')}</ol>`;$('dlg').showModal()}
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d);
 async function csv(name,rows){const text='\ufeff'+rows.map(r=>r.map(v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(',')).join('\r\n');
@@ -257,8 +293,6 @@ const open_=e=>{const l=e.target.closest('li[data-k]');if(l)detail(cur.L[l.datas
 $('add').onclick=()=>{const k=$('kind').value,a=$('src').value.trim(),b=$('dst').value.trim();if(!a||!b||low(a)===low(b))return;rules=rules.filter(x=>!(x[0]===k&&low(x[1])===low(a)));rules.push([k,a,b]);$('src').value=$('dst').value='';saveRules()};
 $('rules').onclick=e=>{const i=e.target.dataset.del;if(i!==undefined){rules.splice(i,1);saveRules()}};
 $('month').onchange=$('year').onchange=draw;$('cmp').onchange=compare;$('split').addEventListener('input',compare);
-if(!window.claude?.use){const h=$('ask').closest('section');let e=$('now').nextElementSibling;while(e){e.hidden=true;e=e.nextElementSibling}
- document.querySelector('main>p').textContent='ListenBrainzのエクスポートZipを読み込みます。ファイルはこのブラウザ内で処理され、送信されません。ジャケット画像の表示時は、Cover Art Archiveに画像を取得しに行きます。'}
 function btns(id,list,cur,set){$(id).replaceChildren(...list.map(v=>{const b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',v===cur);b.onclick=()=>{set(v);draw()};return b}))}
 $('file').onchange=e=>load([...e.target.files]);
 $('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();load([...e.dataTransfer.files])};
