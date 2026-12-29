@@ -1,0 +1,158 @@
+
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Admin | Science3-8</title>
+  <link rel="stylesheet" href="css/admin.css">
+  <script defer src="js/admin.js"></script>
+</head>
+<body>
+  <div class="admin-shell">
+
+    <aside class="sidebar">
+      <a class="brand" href="../">
+        <span class="brand-mark">S3</span>
+        Science3-8
+      </a>
+
+      <div class="side-label">WORKSPACE</div>
+
+      <a class="side-link active" href="#dashboard">Dashboard</a>
+      <a class="side-link" href="#projects">Projects</a>
+      <a class="side-link" href="#editor">HTML Editor</a>
+      <a class="side-link" href="#updates">News & Updates</a>
+      <a class="side-link" href="#settings">Settings</a>
+
+      <div class="sidebar-bottom">
+        <span class="status-dot"></span>
+        UI Preview
+        <br>
+        <small>Authentication not connected</small>
+      </div>
+    </aside>
+
+    <main class="main">
+
+      <header class="topbar" id="dashboard">
+        <div>
+          <span class="crumb">SCIENCE3-8 / ADMIN</span>
+          <h1>Dashboard</h1>
+        </div>
+        <a class="view-site" href="../">View website ↗</a>
+      </header>
+
+      <div class="notice">
+        <strong>Setup preview</strong>
+        <span>
+          Login, saving, and publishing are not connected yet.
+          This is a development preview.
+        </span>
+      </div>
+
+      <section class="stats">
+        <article class="stat">
+          <span>Published projects</span>
+          <b>02</b>
+          <small>Sample · Test</small>
+        </article>
+
+        <article class="stat">
+          <span>Drafts</span>
+          <b>—</b>
+          <small>Backend not connected</small>
+        </article>
+
+        <article class="stat">
+          <span>Last publish</span>
+          <b>—</b>
+          <small>Not connected</small>
+        </article>
+      </section>
+
+      <section class="panel" id="projects">
+        <div class="panel-head">
+          <div>
+            <span class="kicker">CONTENT</span>
+            <h2>Projects</h2>
+          </div>
+        </div>
+
+        <div class="project-item">
+          <div class="project-icon">◈</div>
+          <div class="project-info">
+            <b>Sample</b>
+            <span>/sample/index.html</span>
+          </div>
+          <span class="pill">Published</span>
+          <button class="text-button" data-open-editor="sample">
+            Edit HTML →
+          </button>
+        </div>
+
+        <div class="project-item">
+          <div class="project-icon alt">⌘</div>
+          <div class="project-info">
+            <b>Test</b>
+            <span>/test/index.html</span>
+          </div>
+          <span class="pill">Published</span>
+          <button class="text-button" data-open-editor="test">
+            Edit HTML →
+          </button>
+        </div>
+      </section>
+
+      <section class="panel" id="editor">
+        <div class="panel-head">
+          <div>
+            <span class="kicker">SOURCE CODE</span>
+            <h2>HTML Editor</h2>
+          </div>
+          <span class="pill muted">HTML only</span>
+        </div>
+
+        <div class="editor-toolbar">
+          <label for="file-select">File</label>
+          <select id="file-select">
+            <option value="sample">sample/index.html</option>
+            <option value="test">test/index.html</option>
+          </select>
+          <span class="editor-hint">Monaco Editor integration planned</span>
+        </div>
+
+        <div class="editor-placeholder">
+          <pre id="editor-preview-code">
+<!-- Repository source will be connected later -->
+          </pre>
+        </div>
+
+        <div class="editor-actions">
+          <span id="editor-status">No file loaded</span>
+          <div>
+            <button class="secondary" disabled>Save draft</button>
+            <button class="primary" disabled>Publish</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="updates">
+        <div class="panel-head">
+          <div>
+            <span class="kicker">ACTIVITY</span>
+            <h2>Recent updates</h2>
+          </div>
+        </div>
+        <p class="empty">No activity yet.</p>
+      </section>
+
+      <footer class="admin-footer">
+        Science3-8 Admin · Phase 1–2 UI preview
+      </footer>
+
+    </main>
+  </div>
+</body>
+</html>
