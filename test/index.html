@@ -22,7 +22,7 @@ h1{font-size:20px;margin:0 0 2px;color:var(--ac)}h2{font-size:14px;margin:0 0 8p
 @media(max-width:900px){.grid{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;min-width:0}
 canvas{display:block;width:100%;border-radius:6px}
-#map{aspect-ratio:3/2;background:#000}
+#map{aspect-ratio:3/2;background:#000;touch-action:none;cursor:grab}
 .banner{background:var(--warn);color:#fff;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-weight:600}
 .tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}
 .tile{background:var(--bg);border-radius:8px;padding:6px 8px}.tile b{display:block;font-size:18px;line-height:1.2}.tile span{font-size:11px;color:var(--mu)}
@@ -67,6 +67,8 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <div class="card">
   <canvas id="map" width="720" height="480"></canvas>
   <div class="legend" id="mapLegend"></div>
+  <div class="row" style="margin-top:8px"><button id="bZi">＋</button><button id="bZo">－</button><button id="bFit">全体表示</button><label class="inl"><input type="checkbox" id="cFollow">選択個体を追従</label><span class="note" id="wInfo" style="margin:0"></span></div>
+  <div class="note" style="margin:0">ドラッグ／フリックで移動、ホイール／ピンチで拡大縮小、ダブルクリックで全体表示。</div>
   <div class="row" style="margin-top:8px"><button id="bPng">マップをPNG保存</button><button id="bPdfQ">PDFレポート出力</button><button id="bGifQ">GIF・動画…</button><span class="note" style="margin:0">地図をクリックすると個体を選んで追跡できます。キー：Space＝再生/停止、→＝1ステップ、D＝災害</span></div>
   <div class="note" id="pngNote" style="margin:0"></div>
   <div id="selInfo" class="selbox" hidden></div>
@@ -101,6 +103,9 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
   <label><input type="checkbox" id="cDanger" checked> 危険区域を表示</label>
   <label><input type="checkbox" id="cImm"> 絶滅を回避する（人口12体未満で入植者を追加）</label>
   <div class="note" style="margin:2px 0 0">OFFの場合、全滅した時点で自動停止します。</div>
+  <label><input type="checkbox" id="cExp" checked> 個体が端に着いたら世界を自動拡張（20マスずつ）</label>
+  <label>人口の上限（処理の重さ対策）</label><select id="sCap" style="width:100%"><option value="600">600体</option><option value="900" selected>900体</option><option value="1500">1500体</option><option value="2500">2500体（重い）</option></select>
+  <label>拡張の上限</label><select id="sMax" style="width:100%"><option value="90,60">90×60マス</option><option value="120,80">120×80マス</option><option value="180,120" selected>180×120マス</option><option value="300,200">300×200マス</option></select>
   <label>乱数シード</label><input type="number" id="seed" value="42">
  </div>
 </div>
@@ -190,7 +195,7 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
   <p class="note" style="margin-top:0">現在の状態から、シミュレーションを進めながら地図を撮影します。<b>撮影した分だけシミュレーションが進みます。</b>GIFは編集なしでどこでも再生でき、動画（WebM／MP4）は画質が良く軽いのが利点です（再生速度どおりの時間がかかります）。</p>
   <div class="two" style="margin-top:0">
    <div><label>撮影フレーム数（10〜240）</label><input type="number" id="vN" value="90" min="10" max="240"><label>1フレームあたりのステップ数（1ステップ＝1か月）</label><input type="number" id="vK" value="3" min="1" max="24"><label>再生速度（フレーム/秒）</label><input type="number" id="vF" value="10" min="2" max="30"></div>
-   <div><label>画像の幅</label><select id="vW" style="width:100%"><option value="360">小（360px）</option><option value="480" selected>中（480px）</option><option value="720">大（720px）</option></select><label class="inl" style="margin-top:10px"><input type="checkbox" id="vCap" checked>年月と人口の文字を入れる</label><div class="note">表示色・危険区域・集団の縁は、シミュレーションタブの設定がそのまま反映されます。</div></div>
+   <div><label>画像の幅</label><select id="vW" style="width:100%"><option value="360">小（360px）</option><option value="480" selected>中（480px）</option><option value="720">大（720px）</option></select><label class="inl" style="margin-top:10px"><input type="checkbox" id="vCap" checked>年月と人口の文字を入れる</label><label class="inl"><input type="checkbox" id="vFit" checked>世界全体を写す（拡張に合わせて縮尺を自動調整）</label><div class="note">表示色・危険区域・集団の縁は、シミュレーションタブの設定がそのまま反映されます。</div></div>
   </div>
   <div class="row"><button class="p" id="vGif">GIFを作成</button><button id="vWebm">動画を作成（WebM/MP4）</button><button id="vStop" disabled>中止</button></div>
   <progress id="vProg" max="100" value="0" style="width:100%"></progress>
@@ -222,22 +227,22 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <h3>血縁と互恵</h3>
  <p>個体は最大8人まで「信頼」を記憶します。親子・きょうだいは最初から信頼されます。食料情報を受け取る、交配する、贈与を受けると信頼が育ちます。エネルギー75超の成人は、近く（半径2マス）で25未満の個体に、信頼している相手（または、協調性が高ければ低い確率で他人）へ5を分け与えます（受け手は4.5を得る）。以前に贈与してくれた相手への贈与は「返報的贈与」として数えます。</p>
  <h3>人口を維持するには</h3>
- <p>人口を決める最大の要因は食料です。100年（1200か月）の試験では、どの設定でも絶滅はしませんでしたが、初期設定では人口が300〜600体の間を大きく波打ち、効率を上げると上限の900体に張り付くこともありました。維持の方法を、効果の大きい順に並べます。</p>
- <ul><li><b>食料の回復倍率・食料の効率</b>：支えられる人口そのものを決めます。効率を2.1から2.6にすると、人口の目安は約1.5倍になります。</li>
- <li><b>目標人口</b>：人口が目標より少ないと妊娠しやすさが最大2.5倍・死亡率が最大30%低下し、多いと妊娠が減ります（比例制御）。波の振れ幅が±50%程度から±15%程度に収まります。ただし人口は目標よりやや上で落ち着き、食料が支えられる範囲を超えては維持できません。</li>
+ <p>人口を決める最大の要因は食料です。100年（1200か月）の試験では、どの設定でも絶滅はしませんでしたが、初期設定では人口が増えて上限の900体付近まで達し、大きく波打ちます。維持の方法を、効果の大きい順に並べます。</p>
+ <ul><li><b>食料の回復倍率・食料の効率</b>：支えられる人口の大きさを決めます。下げると人口は小さくなり、飢饉による波も大きくなります。世界の自動拡張も、人口を支える面積を増やします。</li>
+ <li><b>目標人口</b>：人口が目標より少ないと妊娠しやすさが最大2.5倍・死亡率が最大30%低下し、多いと妊娠が減ります（比例制御）。波の振れ幅が小さく収まります。ただし人口は目標よりやや上で落ち着き（目標300で約450〜500体）、食料が支えられる範囲を超えては維持できません。</li>
  <li><b>妊娠しやすさ・死亡率の倍率</b>：出生と死亡のバランスを直接変えます（栄養・医療の水準にあたります）。</li>
  <li><b>季節の強さ・災害頻度</b>：小さくすると、冬の飢饉や災害による落ち込みが減ります。</li>
  <li><b>絶滅を回避する</b>：人口が12体未満になると入植者6体を加えます。モデルの外から補充するので、観察用の安全策として使ってください。</li></ul>
- <p>プリセットの「人口維持」は、食料1.3・季節0.4・災害0.5%・効率2.6・死亡率0.9・目標300の組み合わせです。3つのシードの試験で、後半600か月の人口が370〜490体に収まりました。</p>
+ <p>プリセットの「人口維持」は、食料1.3・季節0.4・災害0.5%・効率2.6・死亡率0.9・目標300の組み合わせです。3つのシードの試験で、後半600か月の人口が440〜500体に収まりました（世界の拡張ON・OFFのどちらも）。</p>
  <h3>季節と環境（Phase6）</h3>
  <div class="xs"><table><tr><th>地形</th><th>移動コスト</th><th>食料の上限</th><th>回復量/月</th></tr><tr><td>平地</td><td>1.0</td><td>6</td><td>0.20</td></tr><tr><td>森</td><td>1.2</td><td>9</td><td>0.30</td></tr><tr><td>水域</td><td>2.5</td><td>0</td><td>0</td></tr><tr><td>山岳</td><td>2.0</td><td>3</td><td>0.07</td></tr></table></div>
- <p>回復量には、設定の倍率と季節係数 1＋強さ×sin(2π(月−1)/12) が掛かります（夏の4月目が最大、冬の10月目が最小）。強さ1なら冬は回復がほぼ止まります。食料1単位は「食料の効率」（既定2.1）のエネルギーになり、満腹の個体は食べません。危険度は0〜1で、0.28超で逃避を判断し、0.3超で月ごとに「危険度×1.2」のエネルギーを失います。1マスに5体を超えると、混雑を避けて散らばります。</p>
+ <p>回復量には、設定の倍率と季節係数 1＋強さ×sin(2π(月−1)/12) が掛かります（夏の4月目が最大、冬の10月目が最小）。強さ1なら冬は回復がほぼ止まります。食料1単位は「食料の効率」（既定2.1）のエネルギーになり、満腹の個体は食べません。危険度は0〜1で、0.28超で逃避を判断し、0.3超で月ごとに「危険度×1.2」のエネルギーを失います。1マスに5体を超えると、混雑を避けて散らばります。世界は60×40マスで始まり、個体が端のマスに着くと、その方向へ20マス広がります（上限は設定で選べます）。新しい領域にも同じ規則で地形・食料・危険区域が作られるため、人口を支える面積が増えます。</p>
  <h3>災害（Phase7）</h3>
  <p>洪水（食料−80%・危険+0.5）、山火事（食料−90%・危険+0.7）、干ばつ（食料−60%・危険+0.25）。範囲内の個体は「18×距離減衰×強度」のエネルギーを失い、7%×距離減衰×強度の確率でその場で死にます。災害ログの「10step後」は発生から10か月後の人口です。</p>
  <h3>文化（Phase8）</h3>
  <p>遺伝子は両親の平均＋突然変異（σ=0.06）で伝わります。文化的形質は別系統で、①体験による学習、②エネルギーが1.1倍以上高い近隣の模倣、③親の平均を継承（σ=0.04）の3経路で変化します。蓄積経験は学習のたびに加算され、子は両親の大きい方を引き継ぎます。</p>
  <h3>時間と便利機能</h3>
- <p>地図の個体をクリックすると追跡でき、分析タブでは今この瞬間の個体分布をヒストグラムで見られます。レポートタブでPDFにまとめられます。</p>
+ <p>地図はドラッグ／フリックで移動、ホイールやピンチで拡大縮小、ダブルクリックで全体表示です。地図の個体をクリックすると追跡でき、分析タブでは今この瞬間の個体分布をヒストグラムで見られます。レポートタブでPDFにまとめられます。</p>
  <h3>指標の一覧（グラフの系列・CSVの列名）</h3>
  <div class="xs"><table id="docTbl"></table></div>
  <h3>実験モード（複数シードの統計）</h3>
@@ -250,7 +255,7 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <h2>プログラムの解説</h2>
  <p>このアプリは1つのHTMLファイルで完結しており、サーバーもライブラリも使いません。上から「CSS → 画面（6つのタブ）→ JavaScript」の順に並び、JavaScriptは「シミュレーション本体 → 描画 → 分析 → エクスポート → 実験モード → 追加機能 → レポート」の順です。シミュレーション本体は画面に依存しないので、ブラウザなしでも動かせます。</p>
  <h3>世界と個体のデータ構造</h3>
- <p>世界は60×40マスの配列です。<code>food</code>（食料）、<code>terr</code>（地形0〜3）、<code>danger</code>（危険度）、<code>perm</code>（固定の危険度）、<code>occ</code>（各マスの人数）を、長さ2400の型付き配列で持ちます。個体は次の項目を持つオブジェクトです。</p>
+ <p>世界は初期60×40マスの配列で、端に着いた個体がいると20マスずつ広げて配列を作り直します（上限は設定）。<code>food</code>（食料）、<code>terr</code>（地形0〜3）、<code>danger</code>（危険度）、<code>perm</code>（固定の危険度）、<code>occ</code>（各マスの人数）を、マス数と同じ長さの型付き配列で持ちます。個体は次の項目を持つオブジェクトです。</p>
  <div class="xs"><table><tr><th>項目</th><th>内容</th></tr>
  <tr><td>x, y, age</td><td>位置（マス）と年齢（月）</td></tr><tr><td>sex</td><td>性別（0＝女性、1＝男性）</td></tr><tr><td>en</td><td>エネルギー（0〜100、0以下で死亡）</td></tr>
  <tr><td>g[3]</td><td>遺伝子：探索性・協調性・警戒性</td></tr><tr><td>c[3], exp</td><td>文化：危険回避・共有規範・逃避反応と、蓄積経験</td></tr>
@@ -264,6 +269,7 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
   <li>災害の判定。起きたら食料・危険度を変え、範囲内の個体にダメージを与える</li>
   <li>危険区域にいる個体のエネルギー減少と、周囲への危険警告</li>
   <li>各マスの人数を数え、乳幼児以外の全個体が意思決定して移動（<code>decide</code>）。乳幼児は養育者の位置に運ばれる</li>
+  <li>端のマスに着いた個体がいれば、その方向へ世界を20マス拡張する（左・上への拡張では全個体の座標をずらす）</li>
   <li>食事。同じマスに複数いれば等分し、満腹の個体は食べない</li>
   <li>子育て（授乳・子への分与）と、成人から困窮者への贈与</li>
   <li>食料情報の通信と、成功者の文化の模倣</li>
@@ -285,7 +291,7 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <div class="xs"><table><tr><th>項目</th><th>値</th></tr>
  <tr><td>食事</td><td>1か月に1マスから最大2.5を取り、1単位＝エネルギー（食料の効率・既定2.1）。満腹なら食べない</td></tr><tr><td>人口調整</td><td>目標人口がある場合、調整量 adj＝(目標−人口)/目標（−1〜1）。妊娠確率×(1＋1.5×adj)、自然死の確率×(1−0.3×adj)</td></tr><tr><td>移動</td><td>8近傍へ1マス。消費 0.12×地形コスト×年齢段階の係数</td></tr>
  <tr><td>妊娠</td><td>月12%、期間9か月、授乳期（出産後24か月）は不可。1回の妊娠で両親の信頼が0.2育つ</td></tr>
- <tr><td>人口の上限</td><td>900（妊娠中を含む）。超えると新たな妊娠を止める安全装置</td></tr>
+ <tr><td>人口の上限</td><td>既定900（設定で600〜2500）。妊娠中を含めて超えると、新たな妊娠を止める安全装置</td></tr>
  <tr><td>突然変異</td><td>遺伝子σ＝0.06、文化σ＝0.04</td></tr><tr><td>通信</td><td>発信半径6、受信者は最大12体。協調性×0.6＋共有規範×0.4の確率で発信</td></tr>
  <tr><td>初期条件</td><td>100体（男女半々、16〜44歳）、エネルギー40〜70。入植者は人口12体未満で6体追加</td></tr></table></div>
  <h3>主な関数</h3>
@@ -293,7 +299,7 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <tr><td>init(seed)</td><td>地形・危険区域・食料の生成と、初期個体の投入</td></tr><tr><td>spawn</td><td>個体の生成。遺伝子・文化は乱数か、親からの継承</td></tr>
  <tr><td>build / nb</td><td>4×4マスの区画に個体を振り分ける空間ハッシュと、近傍検索</td></tr><tr><td>decide / moveTo</td><td>意思決定と移動</td></tr>
  <tr><td>kinR / trust / addTr</td><td>血縁度（0.5・0.25・0）、信頼の読み出しと更新</td></tr><tr><td>fertF / fertM / cg</td><td>妊娠可能な女性・繁殖可能な男性の判定、養育者（母→父）の検索</td></tr>
- <tr><td>makeDisaster</td><td>洪水・山火事・干ばつの生成と適用</td></tr><tr><td>learn / remember</td><td>文化的形質の学習と、食料・危険の記憶</td></tr>
+ <tr><td>makeDisaster</td><td>洪水・山火事・干ばつの生成と適用</td></tr><tr><td>expandWorld</td><td>世界の拡張。配列の作り直し、新領域の地形生成、座標・記憶のずらし</td></tr><tr><td>learn / remember</td><td>文化的形質の学習と、食料・危険の記憶</td></tr>
  <tr><td>drawMap / drawChart / drawBand / drawHist</td><td>地図、時系列グラフ、平均±SDの帯グラフ、ヒストグラムの描画</td></tr>
  <tr><td>summary / buildExport / expBuild</td><td>集計とCSV・JSONの作成</td></tr><tr><td>runExp / recordRun / expStats</td><td>実験モードの実行・記録・統計</td></tr>
  <tr><td>genReport / makePDF</td><td>レポートの描画と、JPEG画像を並べたPDFの組み立て</td></tr></table></div>
@@ -305,16 +311,16 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <tr><td>婚姻・分業</td><td>妊娠の相手選びで、信頼の高い相手を優先する／個体に役割の項目を足す</td></tr><tr><td>新しい指標</td><td>統計の集計に項目を足し、<code>MET</code>に1行（名前・色・説明）追加すると、グラフ・解説・CSVにも反映される</td></tr>
  <tr><td>Phase9（LLM連携）</td><td><code>summary()</code>と<code>dlog</code>・<code>elog</code>を要約して外部に渡す中継層を追加する</td></tr></table></div>
  <h3>簡略化している点</h3>
- <ul><li>1か月に1マスしか動けないため、空間は「1マス＝数km四方」程度の粗い設定です。1マスに複数の個体が入れ、世界の端は壁です。</li><li>婚姻関係はなく、近くの繁殖可能な相手と確率で妊娠します。血縁の追跡は親子・きょうだいまでです。</li><li>病気・怪我・道具・言語はありません。食料は採集のみです。</li><li>「集団」は近接した個体を数えているだけで、個体は集団に属していることを知りません。</li></ul>
+ <ul><li>1か月に1マスしか動けないため、空間は「1マス＝数km四方」程度の粗い設定です。1マスに複数の個体が入れます。世界は端に着くと広がりますが、設定した上限に達すると端は壁になります。</li><li>婚姻関係はなく、近くの繁殖可能な相手と確率で妊娠します。血縁の追跡は親子・きょうだいまでです。</li><li>病気・怪我・道具・言語はありません。食料は採集のみです。</li><li>「集団」は近接した個体を数えているだけで、個体は集団に属していることを知りません。</li></ul>
 </div></section>
 
 </div>
 <script>
 
-const W=60,H=40;
+let W=60,H=40;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const MOVE=[1,1.2,2.5,2],GROW=[.2,.3,0,.07],CAP=[6,9,0,3];
-const P={growth:1,disaster:.009,season:.6,fec:1,mort:1,target:0,eff:2.1,imm:false};
+const P={growth:1,disaster:.009,season:.6,fec:1,mort:1,target:0,eff:2.1,expand:true,maxW:180,maxH:120,cap:900,imm:false};
 const KINDS=['flood','wildfire','drought'],KJ={flood:'洪水',wildfire:'山火事',drought:'干ばつ'};
 let R,food,terr,danger,perm,E,byId,nextId,step,hist,dlog,tot,B,force=false,extinct=false,elog=[],curSeed=42,mg=0,pk={};
 const clamp=x=>x<0?0:x>1?1:x;
@@ -323,23 +329,24 @@ const stg=a=>a<36?[1,.5,.10]:a<144?[1,1,.16]:a<216?[3,1,.22]:a<660?[3,1,.24]:[2,
 function gauss(){let u=0;while(!u)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2831853*R())}
 function init(seed){
  curSeed=seed;extinct=false;mg=0;pk={};elog=[{s:0,t:'開始：100体を投入（seed '+seed+'）'}];
+ W=60;H=40;occ=new Int16Array(W*H);EDGE.fill(0);
  R=mulberry32(seed);food=new Float32Array(W*H);terr=new Uint8Array(W*H);perm=new Float32Array(W*H);
  const splat=(t,r)=>{const cx=R()*W|0,cy=R()*H|0;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=cx+dx,y=cy+dy;if(x>=0&&y>=0&&x<W&&y<H&&dx*dx+dy*dy<=r*r&&R()<.75)terr[y*W+x]=t}};
  for(let i=0;i<10;i++)splat(1,3+(R()*5|0));for(let i=0;i<4;i++)splat(2,2+(R()*3|0));for(let i=0;i<5;i++)splat(3,2+(R()*4|0));
  for(let k=0;k<6;k++){const cx=R()*W|0,cy=R()*H|0,r=2+(R()*3|0);for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=cx+dx,y=cy+dy,d=Math.hypot(dx,dy);if(x>=0&&y>=0&&x<W&&y<H&&d<=r)perm[y*W+x]=Math.max(perm[y*W+x],(1-d/r)*.6)}}
  danger=Float32Array.from(perm);
  for(let i=0;i<W*H;i++)food[i]=R()*CAP[terr[i]]*.6;
- E=[];nextId=0;step=0;hist=[];dlog=[];tot={b:0,d:0,sig:0,rec:0,warn:0,imi:0,cont:0,imm:0,gift:0,kgift:0,recip:0,dstv:0,dnat:0,ddis:0,dorp:0,conc:0,mis:0,ageDead:0,infDead:0};
+ E=[];nextId=0;step=0;hist=[];dlog=[];tot={b:0,d:0,sig:0,rec:0,warn:0,imi:0,cont:0,imm:0,gift:0,kgift:0,recip:0,dstv:0,dnat:0,ddis:0,dorp:0,conc:0,mis:0,ageDead:0,infDead:0,wexp:0};
  for(let i=0;i<100;i++){const e=spawn(null,null,0);e.sex=i%2;e.age=192+(R()*348|0);E.push(e)}
 }
 function spawn(x,y,gen,par,g,c,exp){
- if(x===null){do{x=R()*W|0;y=R()*H|0}while(terr[y*W+x]===2)}
+ if(x===null){do{x=4+(R()*(W-8)|0);y=4+(R()*(H-8)|0)}while(terr[y*W+x]===2)}
  return{id:nextId++,x,y,age:0,en:40+R()*30,sex:R()<.5?0:1,gen,par:par||[],g:g||[R(),R(),R()],c:c||[.3+R()*.3,.3+R()*.3,.3+R()*.3],exp:exp||0,mem:[],dmem:[],tr:{},preg:0,pf:null,lastBirth:-999,ate:0,hurt:0,gs:1,k:0};
 }
 function kinR(a,b){const pa=a.par,pb=b.par;if(pa.includes(b.id)||pb.includes(a.id))return .5;let s=0;if(pa.length&&pb.length){if(pa[0]===pb[0])s++;if(pa[1]===pb[1])s++}return s===2?.5:s===1?.25:0}
 function trust(e,o){const v=e.tr[o.id]||0,k=kinR(e,o)>=.25?.4:0;return v>k?v:k}
 function addTr(e,id,d){const t=e.tr;t[id]=Math.max(-1,Math.min(1,(t[id]||0)+d));const ks=Object.keys(t);if(ks.length>8){let w=null,wv=9;for(const k of ks){if(+k===id)continue;const v=Math.abs(t[k]);if(v<wv){wv=v;w=k}}if(w!==null)delete t[w]}}
-const occ=new Int16Array(W*H);
+let occ=new Int16Array(W*H);const EDGE=[0,0,0,0];
 const cg=e=>byId.get(e.par[0])||byId.get(e.par[1])||null;
 const fertF=e=>e.sex===0&&e.age>=192&&e.age<=540&&!e.preg&&e.en>50&&step-e.lastBirth>=24;
 const fertM=e=>e.sex===1&&e.age>=192&&e.age<=840&&e.en>45;
@@ -358,22 +365,37 @@ function makeDisaster(s){
  for(const e of E){const d=Math.hypot(e.x-ev.cx,e.y-ev.cy);if(d<=ev.r){{const f=1-d/ev.r;e.en-=18*f*ev.sev;e.hurt=1;learn(e,0,.85,.1);if(R()<.07*f*ev.sev)e.en=-1}}}
  return ev;
 }
+function expandWorld(side){
+ const n=20,oW=W,oH=H,hz=side==='L'||side==='R',nW=oW+(hz?n:0),nH=oH+(hz?0:n);
+ if(nW>P.maxW||nH>P.maxH)return false;
+ const ox=side==='L'?n:0,oy=side==='T'?n:0,nf=new Float32Array(nW*nH),nt=new Uint8Array(nW*nH),np=new Float32Array(nW*nH),nd=new Float32Array(nW*nH);
+ for(let y=0;y<oH;y++)for(let x=0;x<oW;x++){const a=y*oW+x,b=(y+oy)*nW+x+ox;nf[b]=food[a];nt[b]=terr[a];np[b]=perm[a];nd[b]=danger[a]}
+ const x0=side==='R'?oW:0,x1=side==='L'?n:nW,y0=side==='B'?oH:0,y1=side==='T'?n:nH,sc=(x1-x0)*(y1-y0)/2400;
+ W=nW;H=nH;food=nf;terr=nt;perm=np;danger=nd;occ=new Int16Array(W*H);
+ const inR=(x,y)=>x>=x0&&x<x1&&y>=y0&&y<y1,cnt=k=>Math.max(1,Math.round(k*sc));
+ const splat=(tt,r)=>{const cx=x0+(R()*(x1-x0)|0),cy=y0+(R()*(y1-y0)|0);for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=cx+dx,y=cy+dy;if(inR(x,y)&&dx*dx+dy*dy<=r*r&&R()<.75)terr[y*W+x]=tt}};
+ for(let i=0,k=cnt(10);i<k;i++)splat(1,3+(R()*5|0));for(let i=0,k=cnt(4);i<k;i++)splat(2,2+(R()*3|0));for(let i=0,k=cnt(5);i<k;i++)splat(3,2+(R()*4|0));
+ for(let q=0,k=cnt(6);q<k;q++){const cx=x0+(R()*(x1-x0)|0),cy=y0+(R()*(y1-y0)|0),r=2+(R()*3|0);for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=cx+dx,y=cy+dy,d=Math.hypot(dx,dy);if(inR(x,y)&&d<=r)perm[y*W+x]=Math.max(perm[y*W+x],(1-d/r)*.6)}}
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x;danger[i]=perm[i];food[i]=R()*CAP[terr[i]]*.6}
+ if(ox||oy){const sh=a=>a.map(p=>[p[0]+ox,p[1]+oy]);for(const e of E){e.x+=ox;e.y+=oy;e.mem=sh(e.mem);e.dmem=sh(e.dmem);if(e.pf)e.pf.mem=sh(e.pf.mem)}for(const ev of dlog){ev.cx+=ox;ev.cy+=oy}}
+ tot.wexp++;elog.push({s:step,t:`世界が${{L:'西',R:'東',T:'北',B:'南'}[side]}へ拡張（${W}×${H}マス）`});return true;
+}
 function decide(e){
  const m0=e.mem;if(m0.length&&food[e.y*W+e.x]<.3)for(let j=m0.length-1;j>=0;j--)if(m0[j][0]===e.x&&m0[j][1]===e.y)m0.splice(j,1);
  const i=e.y*W+e.x;let tx=-1,ty=-1;
- if(danger[i]>.28&&R()<.4+.6*e.c[2]){let bd=danger[i];for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=e.x+dx,y=e.y+dy;if(x>=0&&y>=0&&x<W&&y<H&&danger[y*W+x]<bd){bd=danger[y*W+x];tx=x;ty=y}}}
+ if(danger[i]>.28&&R()<.4+.6*e.c[2]){let bd=danger[i];for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=e.x+dx,y=e.y+dy;if(x>=0&&y>=0&&x<W&&y<H){const dv=danger[y*W+x]+R()*.002;if(dv<bd){bd=dv;tx=x;ty=y}}}}
  if(tx<0&&occ[i]>5&&R()<.8){let bw=-1;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const x=e.x+dx,y=e.y+dy;if((dx||dy)&&x>=0&&y>=0&&x<W&&y<H&&terr[y*W+x]!==2){const j=y*W+x,w=(food[j]+.3)*Math.max(.05,1-danger[j]*e.c[0])/(1+occ[j])*(.5+R());if(w>bw){bw=w;tx=x;ty=y}}}}
  if(tx<0&&e.age<144){const c=cg(e);if(c&&(c.x-e.x)**2+(c.y-e.y)**2>9&&R()<.75){tx=c.x;ty=c.y}}
- if(tx<0&&(e.sex===0?fertF(e):fertM(e))&&R()<.3){let bd=1e9,t=null;for(const q of nb(e,10))if(q.sex!==e.sex&&(q.sex===0?fertF(q):fertM(q))&&kinR(e,q)<.25){const d2=(q.x-e.x)**2+(q.y-e.y)**2;if(d2>2&&d2<bd){bd=d2;t=q}}if(t){tx=t.x;ty=t.y}}
- if(tx<0){const v=stg(e.age)[0];let bd=1e9;for(let dy=-v;dy<=v;dy++)for(let dx=-v;dx<=v;dx++){const d2=dx*dx+dy*dy,x=e.x+dx,y=e.y+dy;if(d2<=v*v&&x>=0&&y>=0&&x<W&&y<H&&food[y*W+x]>.3&&d2<bd&&danger[y*W+x]<.5){bd=d2;tx=x;ty=y}}}
- if(tx<0&&e.mem.length&&R()<.3+.5*e.g[2]){let bd=1e9;for(const p of e.mem){const d2=(p[0]-e.x)**2+(p[1]-e.y)**2;if(d2<bd){bd=d2;tx=p[0];ty=p[1]}}}
+ if(tx<0&&(e.sex===0?fertF(e):fertM(e))&&R()<.3){let bd=1e9,t=null;for(const q of nb(e,10))if(q.sex!==e.sex&&(q.sex===0?fertF(q):fertM(q))&&kinR(e,q)<.25){const d2=(q.x-e.x)**2+(q.y-e.y)**2;const sc=d2+R()*.9;if(d2>2&&sc<bd){bd=sc;t=q}}if(t){tx=t.x;ty=t.y}}
+ if(tx<0){const v=stg(e.age)[0];let bd=1e9;for(let dy=-v;dy<=v;dy++)for(let dx=-v;dx<=v;dx++){const d2=dx*dx+dy*dy,x=e.x+dx,y=e.y+dy;if(d2<=v*v&&x>=0&&y>=0&&x<W&&y<H&&food[y*W+x]>.3&&danger[y*W+x]<.5){const sc=d2+R()*.9;if(sc<bd){bd=sc;tx=x;ty=y}}}}
+ if(tx<0&&e.mem.length&&R()<.3+.5*e.g[2]){let bd=1e9;for(const p of e.mem){const d2=(p[0]-e.x)**2+(p[1]-e.y)**2;const sc=d2+R()*.9;if(sc<bd){bd=sc;tx=p[0];ty=p[1]}}}
  const hungry=e.en<50;
- if(tx<0&&!hungry){const n=nb(e,4);if(n.length&&R()<e.g[1]*.35){let bd=1e9,t=null;for(const q of n){const d2=(q.x-e.x)**2+(q.y-e.y)**2;if(d2<bd){bd=d2;t=q}}tx=t.x;ty=t.y}}
+ if(tx<0&&!hungry){const n=nb(e,4);if(n.length&&R()<e.g[1]*.35){let bd=1e9,t=null;for(const q of n){const sc=(q.x-e.x)**2+(q.y-e.y)**2+R()*.9;if(sc<bd){bd=sc;t=q}}tx=t.x;ty=t.y}}
  if(tx<0&&(hungry||R()<e.g[0])){
   const c=[],w=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const x=e.x+dx,y=e.y+dy;if((dx||dy)&&x>=0&&y>=0&&x<W&&y<H){let wt=Math.max(.02,1-danger[y*W+x]*e.c[0]);if(hungry)wt*=(food[y*W+x]+.3)/(1+occ[y*W+x]);for(const p of e.dmem)if(Math.hypot(p[0]-x,p[1]-y)<2)wt*=1-.6*e.c[0];c.push([x,y]);w.push(wt)}}
   let r=R()*w.reduce((a,b)=>a+b,0),j=0;while(j<w.length-1&&(r-=w[j])>0)j++;[tx,ty]=c[j];
  }
- if(tx>=0){const dx=Math.sign(tx-e.x),dy=Math.sign(ty-e.y);if(dx||dy){const nx=e.x+dx,ny=e.y+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H){e.en-=.12*MOVE[terr[ny*W+nx]]*stg(e.age)[1];occ[e.y*W+e.x]--;occ[ny*W+nx]++;e.x=nx;e.y=ny}}}
+ if(tx>=0){const dx=Math.sign(tx-e.x),dy=Math.sign(ty-e.y);if(dx||dy){const nx=e.x+dx,ny=e.y+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H){e.en-=.12*MOVE[terr[ny*W+nx]]*stg(e.age)[1];occ[e.y*W+e.x]--;occ[ny*W+nx]++;e.x=nx;e.y=ny;if(P.expand){if(nx===0)EDGE[0]=1;if(nx===W-1)EDGE[1]=1;if(ny===0)EDGE[2]=1;if(ny===H-1)EDGE[3]=1}}}}
 }
 function stepSim(){
  if(!E.length){extinct=true;return hist[hist.length-1]}
@@ -390,6 +412,7 @@ function stepSim(){
  occ.fill(0);for(const e of E)if(e.age>=36)occ[e.y*W+e.x]++;
  for(const e of E)if(e.age>=36)decide(e);
  for(const e of E)if(e.age<36){const c=cg(e);if(c){e.x=c.x;e.y=c.y}}
+ if(EDGE[0]+EDGE[1]+EDGE[2]+EDGE[3]){if(EDGE[0])expandWorld('L');if(EDGE[1])expandWorld('R');if(EDGE[2])expandWorld('T');if(EDGE[3])expandWorld('B');EDGE.fill(0)}
  const claims=new Map();
  for(const e of E){if(e.age<36)continue;const i=e.y*W+e.x;if(food[i]>.05){let a=claims.get(i);if(!a)claims.set(i,a=[]);a.push(e)}}
  for(const [i,a] of claims){if(a.length>1)st.cont++;const sh=food[i]/a.length;for(const e of a){const g=Math.max(0,Math.min(2.5,sh,(100-e.en)/P.eff));e.en=Math.min(100,e.en+g*P.eff);food[i]=Math.max(0,food[i]-g);e.ate=1;remember(e,i%W,i/W|0);learn(e,1,e.g[1],.03)}}
@@ -427,7 +450,7 @@ function stepSim(){
    born.push(ch);e.pf=null;e.lastBirth=s;st.b++;np--;if(R()<.006)e.en=-1;
   }
  }
- if(E.length+np+born.length<900)for(const e of E){
+ if(E.length+np+born.length<P.cap)for(const e of E){
   if(!fertF(e)||R()>.12*fm)continue;
   const m=nb(e,3).filter(o=>fertM(o)&&kinR(e,o)<.25);if(!m.length)continue;
   const o=m[R()*m.length|0];e.preg=9;e.pf={id:o.id,g:o.g.slice(),c:o.c.slice(),exp:o.exp,gen:o.gen,mem:o.mem.slice()};addTr(e,o.id,.2);addTr(o,e.id,.2);tot.conc++;np++;
@@ -450,7 +473,7 @@ function stepSim(){
  const sz=[...cnt.values()],n=E.length||1;let sEn=0,sEx=0,sSo=0,sCa=0,sRb=0,sSn=0,sFr=0,sXp=0,sMm=0,mxg2=0,kids=0,eld=0,pg=0,sAge=0;
  for(const e of E){sEn+=e.en;sEx+=e.g[0];sSo+=e.g[1];sCa+=e.g[2];sRb+=e.c[0];sSn+=e.c[1];sFr+=e.c[2];sXp+=e.exp;sMm+=e.mem.length;if(e.gen>mxg2)mxg2=e.gen;if(e.age<144)kids++;if(e.age>=660)eld++;if(e.preg)pg++;sAge+=e.age}
  let mg3=0,g4=0;for(const v of sz){if(v>mg3)mg3=v;if(v>=4)g4++}
- Object.assign(st,{pop:E.length,groups:g4,maxg:mg3,en:sEn/n,ex:sEx/n,so:sSo/n,ca:sCa/n,rb:sRb/n,sn:sSn/n,fr:sFr/n,exp:sXp/n,gen:mxg2,mem:sMm/n,kids,eld,preg:pg,agey:sAge/n/12,tgt:P.target});
+ Object.assign(st,{pop:E.length,groups:g4,maxg:mg3,en:sEn/n,ex:sEx/n,so:sSo/n,ca:sCa/n,rb:sRb/n,sn:sSn/n,fr:sFr/n,exp:sXp/n,gen:mxg2,mem:sMm/n,kids,eld,preg:pg,agey:sAge/n/12,tgt:P.target,area:W*H});
  if(st.gen>mg){mg=st.gen;elog.push({s,t:`第${mg}世代が誕生`})}
  for(const t of[200,400,600])if(st.pop>=t&&!pk[t]){pk[t]=1;elog.push({s,t:`人口が${t}体に到達`})}
  hist.push(st);step++;return st;
@@ -493,30 +516,42 @@ MET.push(
 {k:'gift',n:'贈与',col:'#f97316',g:'贈与・互恵',r:'0〜',d:'エネルギーを分け与えた回数（1回5、受け手は4.5を得る）。',h:'助け合いの量。'},
 {k:'kgift',n:'血縁への贈与',col:'#16a34a',g:'贈与・互恵',r:'0〜',d:'贈与のうち、親子・きょうだいへのもの。',h:'血縁選択（血縁を優先する協力）の強さ。'},
 {k:'recip',n:'返報的贈与',col:'#2563eb',g:'贈与・互恵',r:'0〜',d:'以前に贈与してくれた相手に贈り返した回数。',h:'互恵的な関係が育っているかの目安。'},
-{k:'tgt',n:'目標人口',col:'#94a3b8',g:'環境',r:'0〜',d:'設定した目標人口（0は調整なし）。人口と重ねて、どれだけ近いかを見られる。',h:'人口の線が目標の近くに収まれば、調整が効いている。'});
+{k:'tgt',n:'目標人口',col:'#94a3b8',g:'環境',r:'0〜',d:'設定した目標人口（0は調整なし）。人口と重ねて、どれだけ近いかを見られる。',h:'人口の線が目標の近くに収まれば、調整が効いている。'},
+{k:'area',n:'世界の広さ（マス数）',col:'#0ea5e9',g:'環境',r:'2400〜',d:'世界の総マス数。初期は60×40＝2400で、個体が端に着くたびに広がる。',h:'人口の増加と合わせて見ると、拡張が人口を支えているかが分かる。'});
 const MK={};MET.forEach(m=>MK[m.k]=m);
 const CH=[{keys:[['pop',0],['en',1]],zero:1},{keys:[['ex',0],['so',0],['ca',0]]},{keys:[['rb',0],['sn',0],['fr',0],['exp',1]]},{keys:[['groups',0],['maxg',1]],zero:1},{keys:[['sig',0],['cont',1]],zero:1},{keys:[['kids',0],['eld',0],['preg',0],['agey',1]],zero:1},{keys:[['dnat',0],['dstv',0],['ddis',0],['dorp',0]],zero:1},{keys:[['gift',0],['kgift',0],['recip',0]],zero:1}];
 const AV={full:true,x0:0,x1:1,keys:['pop','en'],norm:true,log:false,sm:1,ev:true,hover:null};
 let run=false,frame=0,tab='sim',DL=null,SEL=null,DPS=30,geo={L:44,Rr:10,w:300};
 const clampv=(v,a,b)=>Math.max(a,Math.min(b,v));
 function hsl(v,a=1){return`hsla(${240-240*clamp(v)},85%,50%,${a})`}
-function drawMap(){
- const dk=$('cDanger').checked;
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const i=y*W+x,t=terr[i],f=CAP[t]?food[i]/CAP[t]:0;
-  cx.fillStyle=t===2?'#5b8fc7':t===3?`hsl(30,12%,${55-f*10}%)`:t===1?`hsl(135,45%,${72-f*38}%)`:`hsl(85,55%,${92-f*42}%)`;
-  cx.fillRect(x*CS,y*CS,CS,CS);
-  if(dk&&danger[i]>.05){cx.fillStyle=`rgba(220,30,30,${Math.min(.65,danger[i]*.75)})`;cx.fillRect(x*CS,y*CS,CS,CS)}
+const cam={x:30,y:20,z:12};let camAuto=true,camDirty=false,inertia=null,tc=null,tci=null;
+function hslRGB(h,s,l){s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return[Math.round(f(0)*255),Math.round(f(8)*255),Math.round(f(4)*255)]}
+const TCOL=[0,1,2,3].map(tt=>Array.from({length:17},(_,l)=>{const f=l/16;return tt===2?[91,143,199]:hslRGB(tt===3?30:tt===1?135:85,tt===3?12:tt===1?45:55,tt===3?55-f*10:tt===1?72-f*38:92-f*42)}));
+function fitCam(){cam.z=Math.min(mp.width/W,mp.height/H);cam.x=W/2;cam.y=H/2}
+function drawMap(fit){
+ if(fit)fitCam();else{
+  if($('cFollow')&&$('cFollow').checked&&SEL!=null){const s=E.find(o=>o.id===SEL);if(s){cam.x=s.x+.5;cam.y=s.y+.5;camAuto=false}}
+  if(camAuto)fitCam();
  }
- const md=+$('mode').value,ring=$('cRing').checked;
+ const cw=mp.width,ch=mp.height,z=cam.z,ox=cw/2-cam.x*z,oy=ch/2-cam.y*z,dk=$('cDanger').checked;
+ cx.fillStyle='#10161a';cx.fillRect(0,0,cw,ch);
+ if(!tc||tc.width!==W||tc.height!==H){tc=document.createElement('canvas');tc.width=W;tc.height=H;tci=tc.getContext('2d').createImageData(W,H)}
+ const px=tci.data;
+ for(let i=0,n=W*H;i<n;i++){const tt=terr[i],cp=CAP[tt],l=cp?Math.min(16,(food[i]/cp*16+.5)|0):0,c=TCOL[tt][l];let r=c[0],g=c[1],b=c[2];if(dk&&danger[i]>.05){const a=Math.min(.65,danger[i]*.75);r=r*(1-a)+220*a;g=g*(1-a)+30*a;b=b*(1-a)+30*a}const o=i*4;px[o]=r;px[o+1]=g;px[o+2]=b;px[o+3]=255}
+ tc.getContext('2d').putImageData(tci,0,0);
+ cx.imageSmoothingEnabled=false;cx.drawImage(tc,ox,oy,W*z,H*z);
+ cx.strokeStyle='rgba(255,255,255,.4)';cx.lineWidth=1;cx.strokeRect(ox,oy,W*z,H*z);
+ const md=+$('mode').value,ring=$('cRing').checked,lw=Math.max(.8,z/10);
  for(const e of E){
+  const sx=ox+(e.x+.5)*z+(e.age<36?z*.25:0),sy=oy+(e.y+.5)*z;if(sx<-z||sy<-z||sx>cw+z||sy>ch+z)continue;
   const v=md===0?e.g[1]:md===1?e.c[0]:md===2?e.en/100:md===3?Math.min(1,e.gen/12):md===4?e.c[2]:md===5?(e.sex===0?1:0):Math.min(1,e.age/720);
-  cx.beginPath();cx.arc(e.x*CS+CS/2+(e.age<36?3:0),e.y*CS+CS/2,e.age<36?CS/5:CS/2.8,0,6.283);cx.fillStyle=hsl(v);cx.fill();
-  cx.lineWidth=e.gs>=4&&ring?2:.8;cx.strokeStyle=e.gs>=4&&ring?'#f2b705':'rgba(0,0,0,.45)';cx.stroke();
+  cx.beginPath();cx.arc(sx,sy,Math.max(e.age<36?.8:1.2,e.age<36?z/5:z/2.8),0,6.283);cx.fillStyle=hsl(v);cx.fill();
+  if(z>=5||e.gs>=4&&ring){cx.lineWidth=e.gs>=4&&ring?Math.max(1,lw*2):lw;cx.strokeStyle=e.gs>=4&&ring?'#f2b705':'rgba(0,0,0,.45)';cx.stroke()}
  }
- if(SEL!=null){const s=E.find(o=>o.id===SEL);if(s){const px=s.x*CS+CS/2,py=s.y*CS+CS/2;cx.beginPath();cx.arc(px,py,CS*.9,0,6.283);cx.lineWidth=2.5;cx.strokeStyle='#fff';cx.stroke();cx.beginPath();cx.arc(px,py,CS*.9+2,0,6.283);cx.lineWidth=1;cx.strokeStyle='#000';cx.stroke()}}
- for(const ev of dlog)if(step-ev.step<8){cx.beginPath();cx.arc((ev.cx+.5)*CS,(ev.cy+.5)*CS,ev.r*CS,0,6.283);cx.strokeStyle='#ff7a00';cx.lineWidth=2.5;cx.setLineDash([6,4]);cx.stroke();cx.setLineDash([])}
+ if(SEL!=null){const s=E.find(o=>o.id===SEL);if(s){const sx=ox+(s.x+.5)*z,sy=oy+(s.y+.5)*z,r=Math.max(7,z*.9);cx.beginPath();cx.arc(sx,sy,r,0,6.283);cx.lineWidth=2.5;cx.strokeStyle='#fff';cx.stroke();cx.beginPath();cx.arc(sx,sy,r+2,0,6.283);cx.lineWidth=1;cx.strokeStyle='#000';cx.stroke()}}
+ for(const ev of dlog)if(step-ev.step<8){cx.beginPath();cx.arc(ox+(ev.cx+.5)*z,oy+(ev.cy+.5)*z,ev.r*z,0,6.283);cx.strokeStyle='#ff7a00';cx.lineWidth=2.5;cx.setLineDash([6,4]);cx.stroke();cx.setLineDash([])}
 }
+function drawMapFit(){const a=camAuto,c=[cam.x,cam.y,cam.z];drawMap(true);camAuto=a;cam.x=c[0];cam.y=c[1];cam.z=c[2]}
 function seriesOf(k,i0,i1,sm){const a=[];for(let i=i0;i<=i1;i++){let s=0,c=0;for(let j=Math.max(0,i-sm+1);j<=i;j++){s+=hist[j][k];c++}a.push(s/c)}return a}
 function drawChart(c,ss,o){
  const dpr=o.w?(o.scale||1):Math.min(2,window.devicePixelRatio||1),w=o.w||c.clientWidth,h=o.h||c.clientHeight;if(!w||!h)return;
@@ -571,10 +606,10 @@ function summary(){
  const n=hist.length;if(!n)return[['状態','未実行']];
  const f=hist[0],l=hist[n-1];let mx=f,mn=f,mg=f,em=0;for(const h of hist){if(h.pop>mx.pop)mx=h;if(h.pop<mn.pop)mn=h;if(h.maxg>mg.maxg)mg=h;if(h.exp>em)em=h.exp}
  const kd={};dlog.forEach(e=>kd[KJ[e.kind]]=(kd[KJ[e.kind]]||0)+1);const a=(k,d=3)=>`${f[k].toFixed(d)} → ${l[k].toFixed(d)}`;
- return[['状態',extinct?`絶滅（step ${step}）`:'存続中'],['経過ステップ',n],['経過時間',`${ymd(n)}（${(n*DPS).toLocaleString('ja-JP')}日・1ステップ＝1か月）`],['現在の人口',l.pop],['最大人口',`${mx.pop}（step ${mx.step}）`],['最小人口',`${mn.pop}（step ${mn.step}）`],['総出生数 / 総死亡数',`${tot.b} / ${tot.d}`],['最大世代',l.gen],['最大集団サイズ',`${mg.maxg}（step ${mg.step}）`],['現在の集団数 / 最大集団',`${l.groups} / ${l.maxg}`],['通信シグナル / 受信',`${tot.sig} / ${tot.rec}`],['危険警告 / 模倣',`${tot.warn} / ${tot.imi}`],['競合マス延べ数',tot.cont],['災害発生数',`${dlog.length}（${Object.entries(kd).map(([k,v])=>k+v).join('・')||'なし'}）`],['入植者総数',tot.imm],['出産 / 妊娠 / 流産',`${tot.b} / ${tot.conc} / ${tot.mis}`],['死因（自然・飢餓・災害・孤児）',`${tot.dnat}・${tot.dstv}・${tot.ddis}・${tot.dorp}`],['平均死亡年齢 / 5歳未満の死亡の割合',tot.d?`${(tot.ageDead/tot.d/12).toFixed(1)}歳 / ${(tot.infDead/tot.d*100).toFixed(0)}%`:'-'],['贈与 / 血縁 / 返報的',`${tot.gift} / ${tot.kgift} / ${tot.recip}`],['現在の平均年齢 / 子ども / 高齢者',`${l.agey.toFixed(1)}歳 / ${l.kids} / ${l.eld}`],['協調性 開始→現在',a('so')],['探索性 開始→現在',a('ex')],['警戒性 開始→現在',a('ca')],['危険回避 開始→現在',a('rb')],['共有規範 開始→現在',a('sn')],['逃避反応 開始→現在',a('fr')],['蓄積経験 開始→現在',a('exp')],['蓄積経験の最大値',em.toFixed(3)]];
+ return[['状態',extinct?`絶滅（step ${step}）`:'存続中'],['経過ステップ',n],['経過時間',`${ymd(n)}（${(n*DPS).toLocaleString('ja-JP')}日・1ステップ＝1か月）`],['現在の人口',l.pop],['最大人口',`${mx.pop}（step ${mx.step}）`],['最小人口',`${mn.pop}（step ${mn.step}）`],['総出生数 / 総死亡数',`${tot.b} / ${tot.d}`],['最大世代',l.gen],['最大集団サイズ',`${mg.maxg}（step ${mg.step}）`],['現在の集団数 / 最大集団',`${l.groups} / ${l.maxg}`],['通信シグナル / 受信',`${tot.sig} / ${tot.rec}`],['危険警告 / 模倣',`${tot.warn} / ${tot.imi}`],['競合マス延べ数',tot.cont],['災害発生数',`${dlog.length}（${Object.entries(kd).map(([k,v])=>k+v).join('・')||'なし'}）`],['入植者総数',tot.imm],['世界の広さ / 拡張回数',`${W}×${H}マス / ${tot.wexp}回`],['出産 / 妊娠 / 流産',`${tot.b} / ${tot.conc} / ${tot.mis}`],['死因（自然・飢餓・災害・孤児）',`${tot.dnat}・${tot.dstv}・${tot.ddis}・${tot.dorp}`],['平均死亡年齢 / 5歳未満の死亡の割合',tot.d?`${(tot.ageDead/tot.d/12).toFixed(1)}歳 / ${(tot.infDead/tot.d*100).toFixed(0)}%`:'-'],['贈与 / 血縁 / 返報的',`${tot.gift} / ${tot.kgift} / ${tot.recip}`],['現在の平均年齢 / 子ども / 高齢者',`${l.agey.toFixed(1)}歳 / ${l.kids} / ${l.eld}`],['協調性 開始→現在',a('so')],['探索性 開始→現在',a('ex')],['警戒性 開始→現在',a('ca')],['危険回避 開始→現在',a('rb')],['共有規範 開始→現在',a('sn')],['逃避反応 開始→現在',a('fr')],['蓄積経験 開始→現在',a('exp')],['蓄積経験の最大値',em.toFixed(3)]];
 }
 /* export */
-const KEYS=['step','pop','b','d','en','ex','so','ca','rb','sn','fr','exp','gen','mem','groups','maxg','sig','rec','cont','warn','imi','dis','imm','kids','eld','preg','agey','gift','kgift','recip','dstv','dnat','ddis','dorp','tgt'];
+const KEYS=['step','pop','b','d','en','ex','so','ca','rb','sn','fr','exp','gen','mem','groups','maxg','sig','rec','cont','warn','imi','dis','imm','kids','eld','preg','agey','gift','kgift','recip','dstv','dnat','ddis','dorp','tgt','area'];
 const q=v=>'"'+String(v).replace(/"/g,'""')+'"',r4=v=>typeof v==='number'&&!Number.isInteger(v)?+v.toFixed(4):v,csv=rows=>'\ufeff'+rows.map(r=>r.join(',')).join('\r\n');
 const stName=a=>a<36?'infant':a<144?'child':a<216?'adolescent':a<660?'adult':'elder';
 function buildExport(kind){
@@ -648,7 +683,7 @@ async function runExp(){
     $('eProg').value=done/total*100;$('eMsg').textContent=`実行中 ${done} / ${total}（${c.label}・seed ${s0+r}）`;
     await yieldUI();
    }}
- }finally{P.growth=sv.g;P.disaster=sv.d;P.season=sv.s;P.eff=sv.e;P.fec=sv.f;P.target=sv.t;P.imm=sv.i;init(parseInt($('seed').value)||0);checkExt();expBusy=false;$('eRun').disabled=false;$('eStop').disabled=true}
+ }finally{P.growth=sv.g;P.disaster=sv.d;P.season=sv.s;P.eff=sv.e;P.fec=sv.f;P.target=sv.t;P.imm=sv.i;camAuto=true;init(parseInt($('seed').value)||0);checkExt();expBusy=false;$('eRun').disabled=false;$('eStop').disabled=true}
  const okc=conds.filter(c=>c.runs.length);
  EXP=okc.length?{conds:okc,T,N,mode}:null;
  $('eMsg').textContent=expCancel?`中止しました（完了 ${done} / ${total}。完了分のみ表示）`:`完了：${total}回を実行しました（現在のシミュレーションはリセットされています）`;
@@ -707,6 +742,7 @@ $('eP').onchange=e=>{const v=e.target.value;$('eV').disabled=v==='none';$('eV').
 /* extras: days, selection, histogram, presets, png, keys */
 const ymd=s=>`${Math.floor(s/12)}年${s%12}か月`,fmtDays=s=>`${ymd(s)}（${(s*DPS).toLocaleString('ja-JP')}日）`;
 function updExtra(){
+ $('wInfo').textContent=`世界 ${W}×${H}マス（拡張${tot.wexp}回）／${cam.z.toFixed(1)}px/マス`;
  $('tDays').textContent=(step*DPS).toLocaleString('ja-JP')+'日';$('tYears').textContent=`＝ ${ymd(step)}経過・${['春','夏','秋','冬'][(step%12)/3|0]}（1ステップ＝1か月）`;
  const si=$('selInfo');if(SEL==null){si.hidden=true;return}
  const e=E.find(o=>o.id===SEL);si.hidden=false;
@@ -714,7 +750,6 @@ function updExtra(){
  const kids=E.filter(o=>o.par.includes(e.id)).length,c=byId&&byId.get(e.par[0])||null;
  si.innerHTML=`<b>選択中の個体 #${e.id}（${e.sex===0?'女性':'男性'}）</b>（地図をクリックで変更／空白で解除）<br>年齢 ${(e.age/12).toFixed(1)}歳（${stName(e.age)}）／エネルギー ${e.en.toFixed(0)}／世代 ${e.gen}／親 ${e.par.length?e.par.map(x=>'#'+x).join('・'):'なし（初期個体）'}／生存中の子 ${kids}人${e.preg?`／妊娠中（あと${e.preg}か月）`:''}<br>遺伝子：探索 ${e.g[0].toFixed(2)}・協調 ${e.g[1].toFixed(2)}・警戒 ${e.g[2].toFixed(2)}／文化：危険回避 ${e.c[0].toFixed(2)}・共有 ${e.c[1].toFixed(2)}・逃避 ${e.c[2].toFixed(2)}／蓄積経験 ${e.exp.toFixed(2)}<br>記憶 ${e.mem.length}件／信頼している相手 ${Object.values(e.tr).filter(v=>v>.1).length}人／所属集団 ${e.gs}体／位置 (${e.x},${e.y}) ${['平地','森','水域','山岳'][terr[e.y*W+e.x]]}／危険度 ${danger[e.y*W+e.x].toFixed(2)}`;
 }
-mp.addEventListener('click',ev=>{const r=mp.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;let b=null,bd=2.5;for(const e of E){const d=Math.hypot(e.x+.5-x,e.y+.5-y);if(d<bd){bd=d;b=e}}SEL=b?b.id:null;drawMap();updExtra()});
 const HM=[['age','年齢（歳）',0,100,e=>e.age/12],['en','エネルギー',0,100,e=>e.en],['ex','探索性（遺伝子）',0,1,e=>e.g[0]],['so','協調性（遺伝子）',0,1,e=>e.g[1]],['ca','警戒性（遺伝子）',0,1,e=>e.g[2]],['rb','危険回避（文化）',0,1,e=>e.c[0]],['sn','共有規範（文化）',0,1,e=>e.c[1]],['fr','逃避反応（文化）',0,1,e=>e.c[2]],['gen','世代',0,0,e=>e.gen],['gs','所属集団の大きさ',0,0,e=>e.gs]];
 $('hM').innerHTML=HM.map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('');$('hM').onchange=drawHist;
 function drawHist(){
@@ -787,10 +822,10 @@ function genReport(){
  let mxp=0;for(const h of hist)if(h.pop>mxp)mxp=h.pop;
  rpKpi([[String(l.pop),extinct?'最終人口（絶滅）':'現在の人口'],[String(mxp),'最大人口'],[String(l.gen),'最大世代'],[String(l.maxg),'現在の最大集団'],[String(dlog.length),'災害の発生回数'],[(step/12).toFixed(1)+'年','経過時間（'+(step*DPS).toLocaleString('ja-JP')+'日）']]);
  rpHead('1. 実行条件');
- rpTbl([['項目','設定'],['乱数シード',curSeed],['経過ステップ',`${step}（${fmtDays(step)}）`],['時間スケール','1ステップ＝1か月（30日）'],['季節の強さ',P.season.toFixed(1)],['人口調整',`食料効率${P.eff.toFixed(1)}／妊娠×${P.fec.toFixed(1)}／死亡×${P.mort.toFixed(1)}／目標人口${P.target||'なし'}`],['食料の回復倍率',P.growth.toFixed(1)],['災害の頻度',(P.disaster*100).toFixed(1)+'%／ステップ'],['絶滅回避（入植者）',P.imm?'ON':'OFF'],['状態',extinct?`絶滅（step ${step}）`:'存続中']],[.35,.65]);
+ rpTbl([['項目','設定'],['乱数シード',curSeed],['経過ステップ',`${step}（${fmtDays(step)}）`],['時間スケール','1ステップ＝1か月（30日）'],['季節の強さ',P.season.toFixed(1)],['世界の広さ',`${W}×${H}マス（初期60×40・${P.expand?`自動拡張ON・上限${P.maxW}×${P.maxH}`:'拡張OFF'}）`],['人口調整',`食料効率${P.eff.toFixed(1)}／妊娠×${P.fec.toFixed(1)}／死亡×${P.mort.toFixed(1)}／目標人口${P.target||'なし'}`],['食料の回復倍率',P.growth.toFixed(1)],['災害の頻度',(P.disaster*100).toFixed(1)+'%／ステップ'],['絶滅回避（入植者）',P.imm?'ON':'OFF'],['状態',extinct?`絶滅（step ${step}）`:'存続中']],[.35,.65]);
  rpPara('※パラメータは現在の設定値です。実行の途中で変更した場合、過去の分には反映されません。',20,'#5d6b70');
  rpHead('2. 現在の世界');
- const sel=SEL;SEL=null;drawMap();SEL=sel;const mw=900,mh=600;rpNeed(mh+20);RP.P.g.drawImage(mp,PM,RP.P.y,mw,mh);RP.P.y+=mh+10;
+ const sel=SEL;SEL=null;drawMapFit();SEL=sel;const mw=900,mh=600;rpNeed(mh+20);RP.P.g.drawImage(mp,PM,RP.P.y,mw,mh);RP.P.y+=mh+10;
  rpPara('緑＝平地、濃緑＝森、青＝水域、茶＝山岳、赤＝危険度。個体の色は協調性（青＝低、赤＝高）、金色の縁は4体以上の集団。',20,'#5d6b70');
  rpHead('3. 時系列グラフ');
  const D=(keys)=>keys.map(([k,ax])=>({k,ax,col:MK[k].col}));
@@ -820,6 +855,27 @@ async function savePdf(){
  else $('rMsg').textContent='この環境ではPDFを直接保存できません。下のプレビュー画像を長押し／右クリックで保存してください。';
 }
 $('rGen').onclick=genReport;$('rPdf').onclick=savePdf;
+/* map camera */
+const ptrs=new Map();let pan=null,pinch=null;
+const clampCam=()=>{cam.x=clampv(cam.x,-W*.1,W*1.1);cam.y=clampv(cam.y,-H*.1,H*1.1)};
+function zoomAt(z,sx,sy){z=clampv(z,1.2,64);const wx=cam.x+(sx-mp.width/2)/cam.z,wy=cam.y+(sy-mp.height/2)/cam.z;cam.z=z;cam.x=wx-(sx-mp.width/2)/z;cam.y=wy-(sy-mp.height/2)/z;clampCam()}
+function pick(ev){const r=mp.getBoundingClientRect(),k=mp.width/r.width,wx=cam.x+((ev.clientX-r.left)*k-mp.width/2)/cam.z,wy=cam.y+((ev.clientY-r.top)*k-mp.height/2)/cam.z;let b=null,bd=Math.max(1.5,12/cam.z);for(const e of E){const d=Math.hypot(e.x+.5-wx,e.y+.5-wy);if(d<bd){bd=d;b=e}}SEL=b?b.id:null;camDirty=true;updExtra()}
+function stepInertia(){const now=performance.now(),dt=Math.min(40,now-inertia.t);inertia.t=now;cam.x+=inertia.vx*dt;cam.y+=inertia.vy*dt;const f=Math.pow(.95,dt/16);inertia.vx*=f;inertia.vy*=f;clampCam();camDirty=true;if(Math.hypot(inertia.vx,inertia.vy)<.0003)inertia=null}
+mp.addEventListener('pointerdown',ev=>{mp.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});inertia=null;const now=performance.now();
+ if(ptrs.size===1)pan={x:ev.clientX,y:ev.clientY,cx:cam.x,cy:cam.y,moved:false,lx:ev.clientX,ly:ev.clientY,lt:now,vx:0,vy:0};
+ else if(ptrs.size===2){pan=null;const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:cam.z}}});
+mp.addEventListener('pointermove',ev=>{const p=ptrs.get(ev.pointerId);if(!p)return;p.x=ev.clientX;p.y=ev.clientY;const r=mp.getBoundingClientRect(),k=mp.width/r.width;
+ if(ptrs.size===2&&pinch){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);camAuto=false;zoomAt(pinch.z*d/pinch.d,((a.x+b.x)/2-r.left)*k,((a.y+b.y)/2-r.top)*k);camDirty=true;return}
+ if(pan&&ptrs.size===1){const dx=ev.clientX-pan.x,dy=ev.clientY-pan.y;if(!pan.moved&&Math.hypot(dx,dy)>6)pan.moved=true;
+  if(pan.moved){camAuto=false;$('cFollow').checked=false;cam.x=pan.cx-dx*k/cam.z;cam.y=pan.cy-dy*k/cam.z;clampCam();const now=performance.now(),dt=Math.max(1,now-pan.lt);pan.vx=.8*pan.vx+.2*(ev.clientX-pan.lx)*k/cam.z/dt;pan.vy=.8*pan.vy+.2*(ev.clientY-pan.ly)*k/cam.z/dt;pan.lx=ev.clientX;pan.ly=ev.clientY;pan.lt=now;camDirty=true}}});
+const camUp=ev=>{ptrs.delete(ev.pointerId);if(ptrs.size<2)pinch=null;
+ if(pan&&!ptrs.size){if(!pan.moved&&ev.type==='pointerup')pick(ev);else if(pan.moved&&performance.now()-pan.lt<90&&Math.hypot(pan.vx,pan.vy)>.0015)inertia={vx:-pan.vx,vy:-pan.vy,t:performance.now()};pan=null}};
+mp.addEventListener('pointerup',camUp);mp.addEventListener('pointercancel',camUp);
+mp.addEventListener('wheel',ev=>{ev.preventDefault();camAuto=false;const r=mp.getBoundingClientRect(),k=mp.width/r.width;zoomAt(cam.z*(ev.deltaY<0?1.15:1/1.15),(ev.clientX-r.left)*k,(ev.clientY-r.top)*k);camDirty=true},{passive:false});
+mp.addEventListener('dblclick',()=>{camAuto=true;camDirty=true});
+$('bZi').onclick=()=>{camAuto=false;zoomAt(cam.z*1.4,mp.width/2,mp.height/2);camDirty=true};$('bZo').onclick=()=>{camAuto=false;zoomAt(cam.z/1.4,mp.width/2,mp.height/2);camDirty=true};
+$('bFit').onclick=()=>{camAuto=true;$('cFollow').checked=false;camDirty=true};$('cFollow').onchange=()=>{camDirty=true};
+$('sCap').onchange=e=>{P.cap=+e.target.value};$('cExp').onchange=e=>{P.expand=e.target.checked};$('sMax').onchange=e=>{const[w,h]=e.target.value.split(',').map(Number);P.maxW=w;P.maxH=h};
 /* gif / video */
 function lzw(idx){let cs=9,next=258,cur=0,sh=0,p=0,out=new Uint8Array(idx.length+1024),dict=new Map();
  const emit=c=>{cur|=c<<sh;sh+=cs;while(sh>=8){if(p>=out.length){const o=new Uint8Array(out.length*2);o.set(out);out=o}out[p++]=cur&255;cur>>=8;sh-=8}};
@@ -841,7 +897,7 @@ function gifBlob(frames,w,h,cs){
 }
 let vCancel=false;
 function snap(g,GW,GH,cap){
- const sel=SEL;SEL=null;drawMap();SEL=sel;g.drawImage(mp,0,0,GW,GH);
+ const sel=SEL;SEL=null;if($('vFit').checked)drawMapFit();else drawMap();SEL=sel;g.drawImage(mp,0,0,GW,GH);
  if(cap){const fs=Math.round(GH*.055);g.font=`bold ${fs}px ${FONT}`;g.textBaseline='top';const t=`${ymd(step)}　人口 ${E.length}`,w=g.measureText(t).width;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(6,6,w+fs,fs*1.6);g.fillStyle='#fff';g.fillText(t,6+fs/2,6+fs*.3)}
 }
 function vParams(){return{N:clampv(parseInt($('vN').value)||90,10,240),K:clampv(parseInt($('vK').value)||3,1,24),F:clampv(parseInt($('vF').value)||10,2,30),GW:+$('vW').value||480,cap:$('vCap').checked}}
@@ -903,6 +959,8 @@ function checkExt(){
 }
 function render(){if(tab==='sim'){drawMap();charts();ui()}else if(tab==='ana')refreshAna(1);else if(tab==='exp')renderExp()}
 function tick(){
+ if(inertia)stepInertia();
+ if(!run&&camDirty&&tab==='sim'){camDirty=false;drawMap()}
  if(run){for(let i=0;i<+$('sSpd').value&&!extinct;i++)stepSim();frame++;checkExt();
   if(tab==='sim'){drawMap();if(frame%4===0||extinct)charts();ui()}else if(tab==='ana'&&(frame%4===0||extinct))refreshAna(frame%12===0||extinct)}
  requestAnimationFrame(tick);
@@ -910,7 +968,7 @@ function tick(){
 $('bPlay').onclick=()=>{if(expBusy)return;run=!run;$('bPlay').textContent=run?'⏸ 停止':'▶ 再生'};
 $('bStep').onclick=()=>{if(expBusy)return;stepSim();checkExt();render()};
 $('bDis').onclick=()=>{if(expBusy)return;force=true;stepSim();checkExt();render()};
-$('bReset').onclick=()=>{if(expBusy)return;init(+$('seed').value||0);run=false;$('bPlay').textContent='▶ 再生';AV.full=true;checkExt();render()};
+$('bReset').onclick=()=>{if(expBusy)return;camAuto=true;init(+$('seed').value||0);run=false;$('bPlay').textContent='▶ 再生';AV.full=true;checkExt();render()};
 $('sSpd').oninput=e=>$('vSpd').textContent=e.target.value;
 $('sGro').oninput=e=>{P.growth=+e.target.value;$('vGro').textContent=P.growth.toFixed(1)};
 $('sSea').oninput=e=>{P.season=+e.target.value;$('vSea').textContent=P.season.toFixed(1)};
