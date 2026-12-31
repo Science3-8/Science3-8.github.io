@@ -58,8 +58,8 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
 <body>
 <div class="wrap">
 <h1>人工生命・人工社会シミュレーター</h1>
-<div class="sub">Phase1〜8（移動・食料・学習・繁殖・遺伝・社会的学習・通信・地形・災害・文化）に、v2として「1ステップ＝1か月」の時間、年齢別死亡率、季節、性別と妊娠・子育て、血縁と互恵を追加。「集落を作れ」というコードは存在しません。</div>
-<nav class="tabs"><button class="on" data-t="sim">シミュレーション</button><button data-t="ana">分析</button><button data-t="exp">実験</button><button data-t="rep">レポート・動画</button><button data-t="doc">解説</button><button data-t="prog">プログラム</button></nav>
+<div class="sub">Phase1〜8（移動・食料・学習・繁殖・遺伝・社会的学習・通信・地形・災害・文化）に、v2として「1ステップ＝1か月」の時間、年齢別死亡率、季節、性別と妊娠・子育て、血縁と互恵を追加。v3では、病気・怪我・道具・言語・動物、出生率の指標、保存と比較を追加しました。「集落を作れ」というコードは存在しません。</div>
+<nav class="tabs"><button class="on" data-t="sim">シミュレーション</button><button data-t="ana">分析</button><button data-t="exp">実験</button><button data-t="data">データ</button><button data-t="rep">レポート・動画</button><button data-t="doc">解説</button><button data-t="prog">プログラム</button></nav>
 
 <section id="tab-sim" class="tab on">
 <div id="banner" class="banner" hidden></div>
@@ -82,13 +82,14 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
    <div class="tile" title="現在いちばん大きい集団の個体数"><b id="tMax">0</b><span>最大集団</span></div>
    <div class="tile" title="文化的形質の学習で積み上がる経験値の個体平均。親から子へ引き継がれる"><b id="tExp">0</b><span>文化の蓄積</span></div>
    <div class="tile" style="grid-column:1/-1" title="経過ステップ数×時間スケール（1ステップが何日に当たるか）。時間スケールは下の設定で変えられます"><b id="tDays">0日</b><span id="tYears"></span></div>
+   <div class="tile" style="grid-column:1/-1" title="再生ボタンを押してから、実際に経過した時間です（停止中は止まります）。リセットまたは読み込みで0に戻ります"><b id="tReal">00:00</b><span id="tSpd">再生してからの実時間</span></div>
   </div>
   <div class="row">
    <button class="p" id="bPlay">▶ 再生</button><button id="bStep">1ステップ</button><button id="bDis">🌋 災害を起こす</button><button id="bReset">リセット</button>
   </div>
   <div class="note" style="margin:0 0 4px">各指標の意味は「解説」タブ、数値の推移とログは「分析」タブにあります。</div>
   <label>速度（1フレームのステップ数）<span id="vSpd">2</span></label><input type="range" id="sSpd" min="1" max="10" value="2">
-  <label>環境プリセット（スライダーを一括設定）</label><select id="preset" style="width:100%"><option value="">選択してください</option><option value="std">標準（食料×1.0・災害0.9%・季節0.6）</option><option value="rich">豊穣（食料×1.5・災害0.3%・季節0.3）</option><option value="harsh">過酷（食料×0.5・災害1.5%・季節0.9）</option><option value="dis">災害多発（食料×1.0・災害3%・季節0.6）</option><option value="calm">平穏（食料×1.0・災害0%・季節0）</option><option value="keep">人口維持（推奨・目標300）</option></select>
+  <label>環境プリセット（スライダーを一括設定）</label><select id="preset" style="width:100%"><option value="">選択してください</option><option value="std">標準（食料×1.0・災害0.9%・季節0.6）</option><option value="rich">豊穣（食料×1.5・災害0.3%・季節0.3）</option><option value="harsh">過酷（食料×0.5・災害1.5%・季節0.9）</option><option value="dis">災害多発（食料×1.0・災害3%・季節0.6）</option><option value="calm">平穏（食料×1.0・災害0%・季節0）</option><option value="epi">感染症の流行期（感染症×2）</option><option value="plain">病気・怪我・道具・動物なし（v2相当）</option><option value="keep">人口維持（推奨・目標300）</option></select>
   <label>食料の回復倍率<span id="vGro">1.0</span></label><input type="range" id="sGro" min="0.3" max="2" step="0.1" value="1">
   <label>災害の頻度（1ステップあたり）<span id="vDis">0.9%</span></label><input type="range" id="sDis" min="0" max="3" step="0.1" value="0.9">
   <label>季節の強さ（食料の増減幅）<span id="vSea">0.6</span></label><input type="range" id="sSea" min="0" max="1" step="0.1" value="0.6">
@@ -97,10 +98,17 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
   <label>死亡率（倍率・自然死）<span id="vMor">1.0</span></label><input type="range" id="sMor" min="0.5" max="1.5" step="0.1" value="1">
   <label>目標人口（0＝調整なし）<span id="vTgt">0</span></label><input type="range" id="sTgt" min="0" max="800" step="50" value="0">
   <div class="note" style="margin:2px 0 0">目標より少ないと出生が増え死亡が減り、多いと出生が減ります。ただし食料が支えられる人口を超えては維持できません。</div>
+  <label>感染症の頻度・感染力（0＝なし）<span id="vDz">0.6</span></label><input type="range" id="sDz" min="0" max="2" step="0.1" value="0.6">
+  <label>怪我の頻度（0＝なし）<span id="vIj">1.0</span></label><input type="range" id="sIj" min="0" max="3" step="0.1" value="1">
+  <label>道具の発明しやすさ（0＝発明なし）<span id="vTc">1.0</span></label><input type="range" id="sTc" min="0" max="3" step="0.1" value="1">
+  <label>動物の発生頻度（0＝なし）<span id="vAn">1.0</span></label><input type="range" id="sAn" min="0" max="3" step="0.1" value="1">
+  <label>時間の上限（0＝無制限）</label><div class="row"><input type="number" id="lmV" value="0" min="0" style="width:90px"><select id="lmU"><option value="d">日</option><option value="m">か月</option><option value="y" selected>年</option></select></div>
+  <div class="note" style="margin:0">上限に達すると自動で停止します（1年＝12か月＝360日）。値を変えると再開できます。</div>
   <label>表示色</label>
-  <select id="mode" style="width:100%"><option value="0">協調性（遺伝子）</option><option value="1">危険回避（文化）</option><option value="2">エネルギー</option><option value="3">世代</option><option value="4">逃避反応（文化）</option><option value="5">性別（赤＝女性・青＝男性）</option><option value="6">年齢（青＝若い・赤＝60歳以上）</option></select>
+  <select id="mode" style="width:100%"><option value="0">協調性（遺伝子）</option><option value="1">危険回避（文化）</option><option value="2">エネルギー</option><option value="3">世代</option><option value="4">逃避反応（文化）</option><option value="5">性別（赤＝女性・青＝男性）</option><option value="6">年齢（青＝若い・赤＝60歳以上）</option><option value="7">健康状態（緑＝感染・橙＝負傷）</option><option value="8">道具の数</option><option value="9">言語</option></select>
   <label><input type="checkbox" id="cRing" checked> 4体以上の集団を金色の縁で表示</label>
   <label><input type="checkbox" id="cDanger" checked> 危険区域を表示</label>
+  <label><input type="checkbox" id="cAni" checked> 動物を表示</label>
   <label><input type="checkbox" id="cImm"> 絶滅を回避する（人口12体未満で入植者を追加）</label>
   <div class="note" style="margin:2px 0 0">OFFの場合、全滅した時点で自動停止します。</div>
   <label><input type="checkbox" id="cExp" checked> 個体が端に着いたら世界を自動拡張（20マスずつ）</label>
@@ -118,6 +126,10 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <div class="card"><h2>人口構成</h2><canvas id="c6" width="520" height="190" title="クリックで分析タブに拡大表示"></canvas><div class="legend" id="l6"></div></div>
  <div class="card"><h2>死因（月ごとの人数）</h2><canvas id="c7" width="520" height="190" title="クリックで分析タブに拡大表示"></canvas><div class="legend" id="l7"></div></div>
  <div class="card"><h2>贈与と互恵</h2><canvas id="c8" width="520" height="190" title="クリックで分析タブに拡大表示"></canvas><div class="legend" id="l8"></div></div>
+ <div class="card"><h2>出生率と死亡率（年あたり‰）</h2><canvas id="c9" width="520" height="190" title="クリックで分析タブに拡大表示"></canvas><div class="legend" id="l9"></div></div>
+ <div class="card"><h2>合計特殊出生率（TFR）</h2><canvas id="c10" width="520" height="190" title="クリックで分析タブに拡大表示"></canvas><div class="legend" id="l10"></div></div>
+ <div class="card"><h2>病気・怪我・動物</h2><canvas id="c11" width="520" height="190" title="クリックで分析タブに拡大表示"></canvas><div class="legend" id="l11"></div></div>
+ <div class="card"><h2>道具の保有率と言語</h2><canvas id="c12" width="520" height="190" title="クリックで分析タブに拡大表示"></canvas><div class="legend" id="l12"></div></div>
  <div class="card"><h2>災害ログ（Phase7）</h2><ol id="log"></ol></div>
 </div>
 <div class="note">グラフの橙色の縦線は災害の発生時点。グラフをクリックすると分析タブで拡大できます。地形：緑=平地、濃緑=森（食料が多い）、青=水域、茶=山岳。赤の濃淡が危険度。</div>
@@ -140,6 +152,7 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
   <div class="note">ホイール／ボタンで拡大縮小、ドラッグで移動、ダブルクリックで全期間に戻ります。系列が複数あって単位が違う場合は「0〜1に正規化」で形（増減のタイミング）を比べられます。</div>
  </div>
  <div class="card" style="margin-top:12px"><h2>現在の個体分布（ヒストグラム）</h2><div class="row"><label class="inl">指標 <select id="hM"></select></label></div><canvas id="hist" width="900" height="200" style="height:200px"></canvas><div class="note" id="hNote"></div></div>
+ <div class="card" style="margin-top:12px"><h2>遺伝子・文化の構成（円グラフ）</h2><div class="row"><label class="inl">表示 <select id="pM"><option value="dom">優勢な形質の人数割合</option><option value="mean">平均値の構成比</option></select></label></div><canvas id="pie" width="900" height="300" style="height:300px"></canvas><div class="note" id="pNote"></div></div>
  <div class="two">
   <div class="card"><h2>集計サマリー</h2><div class="xs"><table id="sum"></table></div></div>
   <div class="card"><h2>データのエクスポート</h2>
@@ -164,7 +177,7 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
   <p class="note" style="margin-top:0">同じ設定を乱数シードだけ変えて何度も実行し、平均とばらつきを見ます。「偶然」と「傾向」を分けるための機能です。<b>実行すると現在のシミュレーションはリセットされます。</b>絶滅回避は常にOFFで実行します。</p>
   <div class="two" style="margin-top:0">
    <div><label>実行回数（シード数・2〜100）</label><input type="number" id="eN" value="10" min="2" max="100"><label>1回あたりのステップ数（50〜1500、12ステップ＝1年）</label><input type="number" id="eT" value="600" min="50" max="1500"><label>開始シード（連番で使用）</label><input type="number" id="eS" value="1"></div>
-   <div><label>変動させるパラメータ</label><select id="eP" style="width:100%"><option value="none">なし（現在のスライダー設定で実行）</option><option value="growth">食料の回復倍率</option><option value="dis">災害の頻度（%）</option><option value="sea">季節の強さ（0〜1）</option><option value="eff">食料の効率</option><option value="fec">妊娠しやすさ（倍率）</option><option value="tgt">目標人口</option></select><label>値（カンマ区切り・最大5つ。条件ごとに全回数を実行）</label><input type="text" id="eV" value="" disabled placeholder="例：0.6, 1, 1.4" style="width:100%"></div>
+   <div><label>変動させるパラメータ</label><select id="eP" style="width:100%"><option value="none">なし（現在のスライダー設定で実行）</option><option value="growth">食料の回復倍率</option><option value="dis">災害の頻度（%）</option><option value="sea">季節の強さ（0〜1）</option><option value="eff">食料の効率</option><option value="fec">妊娠しやすさ（倍率）</option><option value="tgt">目標人口</option><option value="dz">感染症の頻度</option><option value="ij">怪我の頻度</option><option value="tc">道具の発明しやすさ</option><option value="an">動物の発生頻度</option></select><label>値（カンマ区切り・最大5つ。条件ごとに全回数を実行）</label><input type="text" id="eV" value="" disabled placeholder="例：0.6, 1, 1.4" style="width:100%"></div>
   </div>
   <div class="row" style="margin-top:10px"><button class="p" id="eRun">▶ 実験を実行</button><button id="eStop" disabled>中止</button></div>
   <progress id="eProg" max="100" value="0" style="width:100%"></progress>
@@ -183,6 +196,26 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  </div>
 </section>
 
+<section id="tab-data" class="tab">
+ <div class="card">
+  <h2>状態の保存と再開</h2>
+  <p class="note" style="margin-top:0">現在のシミュレーションを丸ごと（世界・全個体・履歴・乱数の状態・設定）ファイルに保存できます。読み込むと、保存した時点から<b>まったく同じ続き</b>を再開できます。保存の間は処理が重くなることがあります。</p>
+  <div class="row"><button class="p" id="dSave">現在の状態を保存（JSON）</button><label class="inl" style="color:var(--tx)">ファイルから読み込んで再開：<input type="file" id="dLoad" accept=".json,application/json"></label></div>
+  <details><summary class="note">ファイルを選べない場合：保存内容を貼り付けて読み込む</summary><textarea id="dPaste" placeholder="保存したJSONの内容を貼り付け"></textarea><div class="row"><button id="dPasteGo">貼り付けた内容を読み込む</button></div></details>
+  <div class="note" id="dMsg"></div>
+  <div id="dOutBox" hidden><label>保存できない環境のため、内容を表示しています。全選択してコピーしてください。<span id="dOutName"></span></label><textarea id="dOut" readonly></textarea></div>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <h2>他のデータとの比較</h2>
+  <p class="note" style="margin-top:0">保存ファイルを読み込むと、現在のシミュレーションや他の保存データと推移・集計を並べて比較できます（現在の状態は変わりません）。最大6件まで。</p>
+  <div class="row"><label class="inl" style="color:var(--tx)">比較データを追加：<input type="file" id="dCmp" accept=".json,application/json" multiple></label><button id="dCmpClear">すべて外す</button></div>
+  <div class="note" id="dCmpMsg"></div><div id="dList"></div>
+  <div class="row" style="margin-top:8px"><label class="inl"><input type="checkbox" id="dCur" checked>現在のシミュレーションを含める</label><label class="inl">指標 <select id="dM"></select></label></div>
+  <canvas id="dC" width="900" height="320" style="height:320px"></canvas>
+  <div class="legend" id="dLeg"></div>
+  <h2 style="margin-top:12px">集計の比較</h2><div class="xs"><table id="dTbl"></table></div>
+ </div>
+</section>
 <section id="tab-rep" class="tab">
  <div class="card">
   <h2>簡易レポート（PDF）</h2>
@@ -195,7 +228,7 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
   <p class="note" style="margin-top:0">現在の状態から、シミュレーションを進めながら地図を撮影します。<b>撮影した分だけシミュレーションが進みます。</b>GIFは編集なしでどこでも再生でき、動画（WebM／MP4）は画質が良く軽いのが利点です（再生速度どおりの時間がかかります）。</p>
   <div class="two" style="margin-top:0">
    <div><label>撮影フレーム数（10〜240）</label><input type="number" id="vN" value="90" min="10" max="240"><label>1フレームあたりのステップ数（1ステップ＝1か月）</label><input type="number" id="vK" value="3" min="1" max="24"><label>再生速度（フレーム/秒）</label><input type="number" id="vF" value="10" min="2" max="30"></div>
-   <div><label>画像の幅</label><select id="vW" style="width:100%"><option value="360">小（360px）</option><option value="480" selected>中（480px）</option><option value="720">大（720px）</option></select><label class="inl" style="margin-top:10px"><input type="checkbox" id="vCap" checked>年月と人口の文字を入れる</label><label class="inl"><input type="checkbox" id="vFit" checked>世界全体を写す（拡張に合わせて縮尺を自動調整）</label><div class="note">表示色・危険区域・集団の縁は、シミュレーションタブの設定がそのまま反映されます。</div></div>
+   <div><label>画像の幅</label><select id="vW" style="width:100%"><option value="360">小（360px）</option><option value="480" selected>中（480px）</option><option value="720">大（720px）</option></select><label>動画の形式</label><select id="vFmt" style="width:100%"><option value="auto">自動（対応する形式）</option><option value="webm">WebM</option><option value="mp4">MP4</option></select><div class="note" id="vSup"></div><label class="inl" style="margin-top:10px"><input type="checkbox" id="vCap" checked>年月と人口の文字を入れる</label><label class="inl"><input type="checkbox" id="vFit" checked>世界全体を写す（拡張に合わせて縮尺を自動調整）</label><div class="note">表示色・危険区域・集団の縁は、シミュレーションタブの設定がそのまま反映されます。</div></div>
   </div>
   <div class="row"><button class="p" id="vGif">GIFを作成</button><button id="vWebm">動画を作成（WebM/MP4）</button><button id="vStop" disabled>中止</button></div>
   <progress id="vProg" max="100" value="0" style="width:100%"></progress>
@@ -219,30 +252,44 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <tr><td>老年</td><td>55歳〜</td><td>2</td><td>0.26</td><td>移動コスト1.5倍</td></tr></table></div>
  <p>冬は代謝が最大30%×季節の強さだけ増えます。妊娠中は代謝が0.12増えます。</p>
  <h3>死亡</h3>
- <p>寿命の上限はなく、年齢ごとの死亡率で自然死が起きます（年率）。0歳16%、1〜4歳3.5%、5〜14歳0.8%、15歳以降は 0.4%＋0.15%×e^(0.095×(年齢−15))。目安は30歳で約1%、45歳で約3%、60歳で約11%、70歳で約28%、80歳で約74%です。これに加えて、エネルギーが尽きる飢餓死、災害・危険区域での死、養育者を失った乳幼児が月15%で死ぬ「孤児の死」があります。</p>
+ <p>寿命の上限はなく、年齢ごとの死亡率で自然死が起きます（年率）。0歳16%、1〜4歳3.5%、5〜14歳0.8%、15歳以降は 0.4%＋0.15%×e^(0.095×(年齢−15))。目安は30歳で約1%、45歳で約3%、60歳で約11%、70歳で約28%、80歳で約74%です。これに加えて、エネルギーが尽きる飢餓死、災害・危険区域での死、養育者を失った乳幼児が月15%で死ぬ「孤児の死」、病気・狩り・負傷による死があります。</p>
  <h3>繁殖と子育て</h3>
- <ul><li>妊娠できるのは、16〜45歳でエネルギー50超、前の出産から24か月以上（授乳期）の女性です。近く（半径3マス）に条件を満たす男性（16〜70歳・エネルギー45超）がいると、毎月12%で妊娠します。</li>
+ <ul><li>妊娠できるのは、16〜45歳でエネルギー50超、前の出産から30か月以上（授乳期）の女性です。近く（半径3マス）に条件を満たす男性（16〜70歳・エネルギー45超）がいると、毎月6%で妊娠します（平均すると、出産の間隔は約4年）。</li>
  <li>親子・きょうだい（血縁度0.25以上）は相手に選びません。妊娠期間は9か月で、エネルギーが12未満になると月15%で流産します。出産時に母が死ぬ確率は0.6%です。</li>
  <li>子は両親の遺伝子・文化を平均して受け継ぎ（突然変異あり）、両親の食料記憶の一部も受け取ります。母は授乳中、乳児1人につき月0.45のエネルギーを使います。</li></ul>
  <h3>血縁と互恵</h3>
  <p>個体は最大8人まで「信頼」を記憶します。親子・きょうだいは最初から信頼されます。食料情報を受け取る、交配する、贈与を受けると信頼が育ちます。エネルギー75超の成人は、近く（半径2マス）で25未満の個体に、信頼している相手（または、協調性が高ければ低い確率で他人）へ5を分け与えます（受け手は4.5を得る）。以前に贈与してくれた相手への贈与は「返報的贈与」として数えます。</p>
  <h3>人口を維持するには</h3>
- <p>人口を決める最大の要因は食料です。100年（1200か月）の試験では、どの設定でも絶滅はしませんでしたが、初期設定では人口が増えて上限の900体付近まで達し、大きく波打ちます。維持の方法を、効果の大きい順に並べます。</p>
+ <p>人口を決める最大の要因は食料です。初期設定（75年の試験）では絶滅せず、人口は後半に約190〜470体の間を波打ちました。維持の方法を、効果の大きい順に並べます。</p>
  <ul><li><b>食料の回復倍率・食料の効率</b>：支えられる人口の大きさを決めます。下げると人口は小さくなり、飢饉による波も大きくなります。世界の自動拡張も、人口を支える面積を増やします。</li>
- <li><b>目標人口</b>：人口が目標より少ないと妊娠しやすさが最大2.5倍・死亡率が最大30%低下し、多いと妊娠が減ります（比例制御）。波の振れ幅が小さく収まります。ただし人口は目標よりやや上で落ち着き（目標300で約450〜500体）、食料が支えられる範囲を超えては維持できません。</li>
+ <li><b>目標人口</b>：人口が目標より少ないと妊娠しやすさが最大2.5倍・死亡率が最大30%低下し、多いと妊娠が減ります（比例制御）。波の振れ幅が小さく収まります。ただし人口は目標の前後〜やや上で推移し（目標300で約300〜470体）、食料が支えられる範囲を超えては維持できません。</li>
  <li><b>妊娠しやすさ・死亡率の倍率</b>：出生と死亡のバランスを直接変えます（栄養・医療の水準にあたります）。</li>
  <li><b>季節の強さ・災害頻度</b>：小さくすると、冬の飢饉や災害による落ち込みが減ります。</li>
  <li><b>絶滅を回避する</b>：人口が12体未満になると入植者6体を加えます。モデルの外から補充するので、観察用の安全策として使ってください。</li></ul>
- <p>プリセットの「人口維持」は、食料1.3・季節0.4・災害0.5%・効率2.6・死亡率0.9・目標300の組み合わせです。3つのシードの試験で、後半600か月の人口が440〜500体に収まりました（世界の拡張ON・OFFのどちらも）。</p>
+ <p>プリセットの「人口維持」は、食料1.3・季節0.4・災害0.5%・効率2.6・死亡率0.9・目標300の組み合わせです。3つのシードの試験で、後半600か月の人口が300〜470体に収まりました（世界の拡張ON・OFFのどちらも）。</p>
  <h3>季節と環境（Phase6）</h3>
  <div class="xs"><table><tr><th>地形</th><th>移動コスト</th><th>食料の上限</th><th>回復量/月</th></tr><tr><td>平地</td><td>1.0</td><td>6</td><td>0.20</td></tr><tr><td>森</td><td>1.2</td><td>9</td><td>0.30</td></tr><tr><td>水域</td><td>2.5</td><td>0</td><td>0</td></tr><tr><td>山岳</td><td>2.0</td><td>3</td><td>0.07</td></tr></table></div>
  <p>回復量には、設定の倍率と季節係数 1＋強さ×sin(2π(月−1)/12) が掛かります（夏の4月目が最大、冬の10月目が最小）。強さ1なら冬は回復がほぼ止まります。食料1単位は「食料の効率」（既定2.1）のエネルギーになり、満腹の個体は食べません。危険度は0〜1で、0.28超で逃避を判断し、0.3超で月ごとに「危険度×1.2」のエネルギーを失います。1マスに5体を超えると、混雑を避けて散らばります。世界は60×40マスで始まり、個体が端のマスに着くと、その方向へ20マス広がります（上限は設定で選べます）。新しい領域にも同じ規則で地形・食料・危険区域が作られるため、人口を支える面積が増えます。</p>
  <h3>災害（Phase7）</h3>
  <p>洪水（食料−80%・危険+0.5）、山火事（食料−90%・危険+0.7）、干ばつ（食料−60%・危険+0.25）。範囲内の個体は「18×距離減衰×強度」のエネルギーを失い、7%×距離減衰×強度の確率でその場で死にます。災害ログの「10step後」は発生から10か月後の人口です。</p>
+ <h3>出生率・死亡率と合計特殊出生率</h3>
+ <p>直近12か月で、粗出生率・粗死亡率（人口1000人あたりの年間の出生数・死亡数）と、<b>合計特殊出生率（TFR）</b>を毎月計算します。TFRは、15〜49歳の女性を5歳ごとの区分に分け、各区分の「年間の出生数÷女性の人数」（年齢別出生率）を足して5倍した値で、女性1人が一生に産む子の数の目安です。この世界は乳幼児の死亡が多いため、人口が安定するTFRは3前後です。人口が増える時期は5〜8、食料が限界に近いと3前後まで下がります。</p>
+ <h3>病気と怪我</h3>
+ <ul><li><b>感染症</b>：まれに（月0.6%×設定×人口の比）数人が発症し、半径2マス以内の未感染者へ、月10%×設定の確率でうつります。期間は2〜4か月で、治ると24か月の免疫がつきます。かかっている間はエネルギーが月0.6減り、死亡率は月2%です（5歳未満と55歳以上は3倍、エネルギーが30未満なら2倍）。</li>
+ <li><b>食中毒</b>：獲物を食べると、獲物ごとの確率（小動物5%・中型獣7%・大型獣15%）で起き、人にはうつりません。</li>
+ <li><b>怪我</b>：月0.3%×設定（山岳は2.5倍、水域1.5倍、森1.2倍、55歳以上は1.5倍）で起き、災害や狩りでも負います。治るまで2〜4か月、動きが鈍り、死亡率は月1.2%です。</li>
+ <li>病気・怪我の間は、移動を30〜40%の確率で控えます。薬草があると、病気・怪我の死亡率は半分になり、負傷の治りは2倍になります。</li></ul>
+ <h3>動物と狩り</h3>
+ <p>動物（小動物・中型獣・大型獣）は、ランダムな場所に発生して、24〜60か月で消えます（頻度の設定。上限は2400マスあたり約53頭）。狩りは青年以上の個体が、視野内の動物へ向かい、同じマスに着くと行います。成功率は 50%＋（同じマスの仲間1人につき10%、最大40%）＋（槍があれば20%）＋言語の効果（最大8%）−（大型獣は10%）。成功すると獲物のエネルギー（小動物22・中型獣50・大型獣85）を分け合います。失敗すると、獲物ごとの危険度に応じて、死亡（小動物0.75%・中型獣1.75%・大型獣5%）や負傷が起きます（槍があれば半分）。回復量は大きい一方、危険と食中毒があるのが特徴です。</p>
+ <h3>道具と言語</h3>
+ <ul><li><b>道具</b>は4種類で、<b>石器・槍</b>（狩り）、<b>火</b>（食中毒と感染の軽減・冬の寒さに強くなる・食料の効率+10%）、<b>採集具</b>（1か月に採れる食料が2.5→3.2）、<b>薬草</b>（火が前提）です。成人が低い確率で発明し（設定で倍率）、近くの道具を持つ人から、言語を介して学びます（協調性が高いほど、信頼する相手からほど、教える人の言語が高いほど学びやすい）。保有者が全員いなくなると、その道具は失われます。</li>
+ <li><b>言語</b>は習熟度（0〜1）の1つの数値です。近くの人と話すほど育ち（子どもは速い）、孤立すると薄れます。0〜2歳の乳幼児は養育者から学びます。言語が高いほど、食料情報の通信が遠くまで届き、受信されやすくなり、道具が伝わりやすくなります。</li></ul>
+ <h3>時間の上限・実時間・保存</h3>
+ <p>「時間の上限」（日・か月・年）を設定すると、その時間が経つと自動で停止します。タイル「再生してからの実時間」は、再生ボタンを押してから実際に経過した時間（停止中は止まる）と、1秒あたりの平均ステップ数です。データタブでは、現在の状態を丸ごと保存して続きから再開できます（乱数の状態も保存するので、保存せず続けた場合と同じ結果になります）。他の保存データを読み込めば、推移と集計を並べて比較できます。</p>
  <h3>文化（Phase8）</h3>
  <p>遺伝子は両親の平均＋突然変異（σ=0.06）で伝わります。文化的形質は別系統で、①体験による学習、②エネルギーが1.1倍以上高い近隣の模倣、③親の平均を継承（σ=0.04）の3経路で変化します。蓄積経験は学習のたびに加算され、子は両親の大きい方を引き継ぎます。</p>
  <h3>時間と便利機能</h3>
- <p>地図はドラッグ／フリックで移動、ホイールやピンチで拡大縮小、ダブルクリックで全体表示です。地図の個体をクリックすると追跡でき、分析タブでは今この瞬間の個体分布をヒストグラムで見られます。レポートタブでPDFにまとめられます。</p>
+ <p>分析タブの円グラフは、遺伝子3項目・文化3項目の「優勢な形質の人数割合」または「平均値の構成比」を示します。動画は、書き出し時にWebMかMP4を選べます（ブラウザが対応している形式のみ）。地図はドラッグ／フリックで移動、ホイールやピンチで拡大縮小、ダブルクリックで全体表示です。地図の個体をクリックすると追跡でき、分析タブでは今この瞬間の個体分布をヒストグラムで見られます。レポートタブでPDFにまとめられます。</p>
  <h3>指標の一覧（グラフの系列・CSVの列名）</h3>
  <div class="xs"><table id="docTbl"></table></div>
  <h3>実験モード（複数シードの統計）</h3>
@@ -261,18 +308,22 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <tr><td>g[3]</td><td>遺伝子：探索性・協調性・警戒性</td></tr><tr><td>c[3], exp</td><td>文化：危険回避・共有規範・逃避反応と、蓄積経験</td></tr>
  <tr><td>mem, dmem</td><td>食料スポットの記憶（最大5）と危険地点の記憶（最大4）</td></tr><tr><td>gen, par</td><td>世代と親のID（[母, 父]）</td></tr>
  <tr><td>tr</td><td>信頼の記憶（相手のID→−1〜1、最大8人）</td></tr><tr><td>preg, pf, lastBirth</td><td>妊娠の残り月数、父親の情報（遺伝子・文化・記憶）、最後の出産のステップ</td></tr>
+ <tr><td>ill, ilk, imm, inj</td><td>感染・中毒の残り月数、種類（0＝感染症・1＝食中毒）、免疫の残り月数、負傷の残り月数</td></tr><tr><td>tool, lang, dc</td><td>道具（ビット列：槍1・火2・採集具4・薬草8）、言語（0〜1）、死因コード</td></tr>
  <tr><td>ate, hurt, gs, k</td><td>そのステップの作業用：食事した／被害を受けた／所属集団の大きさ／配列番号</td></tr></table></div>
- <p>履歴<code>hist</code>は1ステップにつき1つの統計オブジェクトの配列で、グラフ・ログ・CSVはすべてここから作られます。<code>byId</code>はIDから個体を引く辞書（親・養育者の検索用）です。</p>
+ <p><code>ANI</code>は動物の配列（位置・種類・残り月数）、<code>RW</code>は出生率の計算に使う直近12か月の出生・女性人口の記録です。履歴<code>hist</code>は1ステップにつき1つの統計オブジェクトの配列で、グラフ・ログ・CSVはすべてここから作られます。<code>byId</code>はIDから個体を引く辞書（親・養育者の検索用）です。</p>
  <h3>1ステップ（1か月）の処理順（<code>stepSim</code>）</h3>
  <ol>
   <li>季節係数を計算し、食料の回復と危険度の減衰を行う</li>
   <li>災害の判定。起きたら食料・危険度を変え、範囲内の個体にダメージを与える</li>
   <li>危険区域にいる個体のエネルギー減少と、周囲への危険警告</li>
   <li>各マスの人数を数え、乳幼児以外の全個体が意思決定して移動（<code>decide</code>）。乳幼児は養育者の位置に運ばれる</li>
+  <li>動物の発生と移動（ランダムウォーク）、寿命が尽きた動物の削除</li>
   <li>端のマスに着いた個体がいれば、その方向へ世界を20マス拡張する（左・上への拡張では全個体の座標をずらす）</li>
   <li>食事。同じマスに複数いれば等分し、満腹の個体は食べない</li>
+  <li>狩りの判定（同じマスにいる人と動物ごとに、成功・失敗・死傷・食中毒）</li>
   <li>子育て（授乳・子への分与）と、成人から困窮者への贈与</li>
   <li>食料情報の通信と、成功者の文化の模倣</li>
+  <li>言語の更新、道具の発明と学習、感染症の発生・伝染・経過、怪我の発生・経過</li>
   <li>加齢と代謝。妊娠中の個体は出産（遺伝子・文化の混合と突然変異）。続いて新たな妊娠</li>
   <li>死亡の判定（飢餓・災害・孤児・年齢別死亡率）。入植者の追加（ONの場合）と絶滅の判定</li>
   <li>近接する個体のグループ化（Union-Find）と、全指標の集計・記録</li>
@@ -282,7 +333,7 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <tr><td>0</td><td>危険から逃げる</td><td>危険度が0.28超のとき、確率 0.4＋0.6×逃避反応</td></tr>
  <tr><td>1</td><td>混雑を避ける</td><td>同じマスに5体超のとき、確率0.8で食料が多く空いたマスへ</td></tr>
  <tr><td>2</td><td>子どもが養育者に近づく</td><td>12歳未満で養育者が3マス超離れたとき、確率0.75</td></tr>
- <tr><td>3</td><td>相手を探す</td><td>妊娠可能な女性・繁殖可能な男性が、確率0.3で半径10以内の相手（血縁を除く）へ</td></tr>
+ <tr><td>2.5</td><td>狩りに向かう</td><td>青年以上でエネルギー70未満（または25%）のとき、視野＋1マス内の動物へ。意欲は 0.4＋0.45×探索性＋槍0.2−0.5×警戒性（大型獣のみ。他は0.3倍）−負傷0.3</td></tr><tr><td>3</td><td>相手を探す</td><td>妊娠可能な女性・繁殖可能な男性が、確率0.3で半径10以内の相手（血縁を除く）へ</td></tr>
  <tr><td>4</td><td>視野内の食料へ</td><td>視野は子ども1・成人3・老年2マス</td></tr>
  <tr><td>5</td><td>記憶した食料スポットへ</td><td>確率 0.3＋0.5×警戒性。着いて食料が無ければ記憶から消す</td></tr>
  <tr><td>6</td><td>近くの個体に近づく</td><td>エネルギー50以上のとき、半径4以内、確率 0.35×協調性</td></tr>
@@ -290,7 +341,7 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <h3>主な定数</h3>
  <div class="xs"><table><tr><th>項目</th><th>値</th></tr>
  <tr><td>食事</td><td>1か月に1マスから最大2.5を取り、1単位＝エネルギー（食料の効率・既定2.1）。満腹なら食べない</td></tr><tr><td>人口調整</td><td>目標人口がある場合、調整量 adj＝(目標−人口)/目標（−1〜1）。妊娠確率×(1＋1.5×adj)、自然死の確率×(1−0.3×adj)</td></tr><tr><td>移動</td><td>8近傍へ1マス。消費 0.12×地形コスト×年齢段階の係数</td></tr>
- <tr><td>妊娠</td><td>月12%、期間9か月、授乳期（出産後24か月）は不可。1回の妊娠で両親の信頼が0.2育つ</td></tr>
+ <tr><td>妊娠</td><td>月6%、期間9か月、授乳期（出産後30か月）は不可。1回の妊娠で両親の信頼が0.2育つ</td></tr><tr><td>出生率</td><td>直近12か月の窓（<code>RW</code>）で、5歳区分（15〜49歳）ごとに 出生数÷女性の平均人数 を足して×5＝TFR</td></tr><tr><td>病気・怪我・道具</td><td>感染：発症月0.6%×設定、伝染月10%×設定（火で×0.7）。道具の発明：月0.003%×設定×（探索性・言語・近くの人数で補正）</td></tr>
  <tr><td>人口の上限</td><td>既定900（設定で600〜2500）。妊娠中を含めて超えると、新たな妊娠を止める安全装置</td></tr>
  <tr><td>突然変異</td><td>遺伝子σ＝0.06、文化σ＝0.04</td></tr><tr><td>通信</td><td>発信半径6、受信者は最大12体。協調性×0.6＋共有規範×0.4の確率で発信</td></tr>
  <tr><td>初期条件</td><td>100体（男女半々、16〜44歳）、エネルギー40〜70。入植者は人口12体未満で6体追加</td></tr></table></div>
@@ -299,7 +350,7 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <tr><td>init(seed)</td><td>地形・危険区域・食料の生成と、初期個体の投入</td></tr><tr><td>spawn</td><td>個体の生成。遺伝子・文化は乱数か、親からの継承</td></tr>
  <tr><td>build / nb</td><td>4×4マスの区画に個体を振り分ける空間ハッシュと、近傍検索</td></tr><tr><td>decide / moveTo</td><td>意思決定と移動</td></tr>
  <tr><td>kinR / trust / addTr</td><td>血縁度（0.5・0.25・0）、信頼の読み出しと更新</td></tr><tr><td>fertF / fertM / cg</td><td>妊娠可能な女性・繁殖可能な男性の判定、養育者（母→父）の検索</td></tr>
- <tr><td>makeDisaster</td><td>洪水・山火事・干ばつの生成と適用</td></tr><tr><td>expandWorld</td><td>世界の拡張。配列の作り直し、新領域の地形生成、座標・記憶のずらし</td></tr><tr><td>learn / remember</td><td>文化的形質の学習と、食料・危険の記憶</td></tr>
+ <tr><td>snapshot / applyState</td><td>状態の保存（世界の配列はbase64、乱数の内部状態を含む）と、読み込み・再開</td></tr><tr><td>drawPies / pickMime</td><td>遺伝子・文化の円グラフ、録画できる動画形式の選択</td></tr><tr><td>makeDisaster</td><td>洪水・山火事・干ばつの生成と適用</td></tr><tr><td>expandWorld</td><td>世界の拡張。配列の作り直し、新領域の地形生成、座標・記憶のずらし</td></tr><tr><td>learn / remember</td><td>文化的形質の学習と、食料・危険の記憶</td></tr>
  <tr><td>drawMap / drawChart / drawBand / drawHist</td><td>地図、時系列グラフ、平均±SDの帯グラフ、ヒストグラムの描画</td></tr>
  <tr><td>summary / buildExport / expBuild</td><td>集計とCSV・JSONの作成</td></tr><tr><td>runExp / recordRun / expStats</td><td>実験モードの実行・記録・統計</td></tr>
  <tr><td>genReport / makePDF</td><td>レポートの描画と、JPEG画像を並べたPDFの組み立て</td></tr></table></div>
@@ -311,18 +362,20 @@ code{background:var(--bg);padding:0 4px;border-radius:4px;font-size:12px}
  <tr><td>婚姻・分業</td><td>妊娠の相手選びで、信頼の高い相手を優先する／個体に役割の項目を足す</td></tr><tr><td>新しい指標</td><td>統計の集計に項目を足し、<code>MET</code>に1行（名前・色・説明）追加すると、グラフ・解説・CSVにも反映される</td></tr>
  <tr><td>Phase9（LLM連携）</td><td><code>summary()</code>と<code>dlog</code>・<code>elog</code>を要約して外部に渡す中継層を追加する</td></tr></table></div>
  <h3>簡略化している点</h3>
- <ul><li>1か月に1マスしか動けないため、空間は「1マス＝数km四方」程度の粗い設定です。1マスに複数の個体が入れます。世界は端に着くと広がりますが、設定した上限に達すると端は壁になります。</li><li>婚姻関係はなく、近くの繁殖可能な相手と確率で妊娠します。血縁の追跡は親子・きょうだいまでです。</li><li>病気・怪我・道具・言語はありません。食料は採集のみです。</li><li>「集団」は近接した個体を数えているだけで、個体は集団に属していることを知りません。</li></ul>
+ <ul><li>1か月に1マスしか動けないため、空間は「1マス＝数km四方」程度の粗い設定です。1マスに複数の個体が入れます。世界は端に着くと広がりますが、設定した上限に達すると端は壁になります。</li><li>婚姻関係はなく、近くの繁殖可能な相手と確率で妊娠します。血縁の追跡は親子・きょうだいまでです。</li><li>感染症は1種類の単純な伝染モデル、道具は4種類、言語は習熟度1つの数値です。狩りの技術・料理・住居・文字などはありません。</li><li>「集団」は近接した個体を数えているだけで、個体は集団に属していることを知りません。</li></ul>
 </div></section>
 
 </div>
 <script>
 
 let W=60,H=40;
-function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mulberry32(a){const f=function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};f.st=()=>a;return f}
 const MOVE=[1,1.2,2.5,2],GROW=[.2,.3,0,.07],CAP=[6,9,0,3];
-const P={growth:1,disaster:.009,season:.6,fec:1,mort:1,target:0,eff:2.1,expand:true,maxW:180,maxH:120,cap:900,imm:false};
+const P={growth:1,disaster:.009,season:.6,fec:1,mort:1,target:0,eff:2.1,expand:true,maxW:180,maxH:120,cap:900,disease:.6,injury:1,tech:1,animal:1,imm:false};
+const TOOLS=[{n:'石器・槍',d:'狩りの成功率が上がり、狩りでの死傷が半減する'},{n:'火',d:'食中毒と感染が減り、冬の寒さに強くなる（調理で食料の効率+10%）'},{n:'採集具（籠）',d:'1か月に採れる食料の上限が2.5から3.2に増える'},{n:'薬草',d:'感染症・負傷の死亡率が半分になり、負傷の治りが2倍速い（火が前提）'}];
+const ATYPES=[{n:'小動物',food:22,dng:.03,tox:.05,col:'#d4a373'},{n:'中型獣',food:50,dng:.07,tox:.07,col:'#b5651d'},{n:'大型獣',food:85,dng:.2,tox:.15,col:'#7f1d1d'}];
 const KINDS=['flood','wildfire','drought'],KJ={flood:'洪水',wildfire:'山火事',drought:'干ばつ'};
-let R,food,terr,danger,perm,E,byId,nextId,step,hist,dlog,tot,B,force=false,extinct=false,elog=[],curSeed=42,mg=0,pk={};
+let R,food,terr,danger,perm,E,byId,nextId,step,hist,dlog,tot,B,force=false,extinct=false,elog=[],curSeed=42,mg=0,pk={},ANI=[],RW=[];
 const clamp=x=>x<0?0:x>1?1:x;
 const HZ=(()=>{const a=new Float64Array(1300);for(let m=0;m<1300;m++){const y=m/12,q=y<1?.16:y<5?.035:y<15?.008:Math.min(.95,.004+.0015*Math.exp(.095*(y-15)));a[m]=1-Math.pow(1-q,1/12)}return a})();
 const stg=a=>a<36?[1,.5,.10]:a<144?[1,1,.16]:a<216?[3,1,.22]:a<660?[3,1,.24]:[2,1.5,.26];
@@ -336,19 +389,19 @@ function init(seed){
  for(let k=0;k<6;k++){const cx=R()*W|0,cy=R()*H|0,r=2+(R()*3|0);for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=cx+dx,y=cy+dy,d=Math.hypot(dx,dy);if(x>=0&&y>=0&&x<W&&y<H&&d<=r)perm[y*W+x]=Math.max(perm[y*W+x],(1-d/r)*.6)}}
  danger=Float32Array.from(perm);
  for(let i=0;i<W*H;i++)food[i]=R()*CAP[terr[i]]*.6;
- E=[];nextId=0;step=0;hist=[];dlog=[];tot={b:0,d:0,sig:0,rec:0,warn:0,imi:0,cont:0,imm:0,gift:0,kgift:0,recip:0,dstv:0,dnat:0,ddis:0,dorp:0,conc:0,mis:0,ageDead:0,infDead:0,wexp:0};
- for(let i=0;i<100;i++){const e=spawn(null,null,0);e.sex=i%2;e.age=192+(R()*348|0);E.push(e)}
+ ANI=[];RW=[];E=[];nextId=0;step=0;hist=[];dlog=[];tot={inj:0,newinf:0,pois:0,hunt:0,hfail:0,dill:0,dhunt:0,dinj:0,obk:0,t0:0,t1:0,t2:0,t3:0,b:0,d:0,sig:0,rec:0,warn:0,imi:0,cont:0,imm:0,gift:0,kgift:0,recip:0,dstv:0,dnat:0,ddis:0,dorp:0,conc:0,mis:0,ageDead:0,infDead:0,wexp:0};
+ for(let i=0;i<100;i++){const e=spawn(null,null,0);e.sex=i%2;e.age=192+(R()*348|0);e.lang=.4+R()*.2;E.push(e)}
 }
 function spawn(x,y,gen,par,g,c,exp){
  if(x===null){do{x=4+(R()*(W-8)|0);y=4+(R()*(H-8)|0)}while(terr[y*W+x]===2)}
- return{id:nextId++,x,y,age:0,en:40+R()*30,sex:R()<.5?0:1,gen,par:par||[],g:g||[R(),R(),R()],c:c||[.3+R()*.3,.3+R()*.3,.3+R()*.3],exp:exp||0,mem:[],dmem:[],tr:{},preg:0,pf:null,lastBirth:-999,ate:0,hurt:0,gs:1,k:0};
+ return{id:nextId++,x,y,age:0,en:40+R()*30,sex:R()<.5?0:1,gen,par:par||[],g:g||[R(),R(),R()],c:c||[.3+R()*.3,.3+R()*.3,.3+R()*.3],exp:exp||0,mem:[],dmem:[],tr:{},preg:0,pf:null,lastBirth:-999,ate:0,hurt:0,gs:1,k:0,ill:0,ilk:0,imm:0,inj:0,tool:0,lang:0,dc:0};
 }
 function kinR(a,b){const pa=a.par,pb=b.par;if(pa.includes(b.id)||pb.includes(a.id))return .5;let s=0;if(pa.length&&pb.length){if(pa[0]===pb[0])s++;if(pa[1]===pb[1])s++}return s===2?.5:s===1?.25:0}
 function trust(e,o){const v=e.tr[o.id]||0,k=kinR(e,o)>=.25?.4:0;return v>k?v:k}
 function addTr(e,id,d){const t=e.tr;t[id]=Math.max(-1,Math.min(1,(t[id]||0)+d));const ks=Object.keys(t);if(ks.length>8){let w=null,wv=9;for(const k of ks){if(+k===id)continue;const v=Math.abs(t[k]);if(v<wv){wv=v;w=k}}if(w!==null)delete t[w]}}
 let occ=new Int16Array(W*H);const EDGE=[0,0,0,0];
 const cg=e=>byId.get(e.par[0])||byId.get(e.par[1])||null;
-const fertF=e=>e.sex===0&&e.age>=192&&e.age<=540&&!e.preg&&e.en>50&&step-e.lastBirth>=24;
+const fertF=e=>e.sex===0&&e.age>=192&&e.age<=540&&!e.preg&&e.en>50&&step-e.lastBirth>=30;
 const fertM=e=>e.sex===1&&e.age>=192&&e.age<=840&&e.en>45;
 function learn(e,t,target,lr){const c=e.c[t],d=target-c;e.c[t]=clamp(c+lr*d);e.exp+=(d<0?-d:d)*.01+.0002}
 function remember(e,x,y){const m=e.mem;for(let j=0;j<m.length;j++)if(m[j][0]===x&&m[j][1]===y){m.splice(j,1);break}e.mem.push([x,y]);if(e.mem.length>5)e.mem.shift()}
@@ -362,7 +415,7 @@ function makeDisaster(s){
   const f=1-d/ev.r,i=y*W+x,[fl,dg]=ev.kind==='flood'?[.8,.5]:ev.kind==='wildfire'?[.9,.7]:[.6,.25];
   food[i]*=1-fl*f;danger[i]=Math.min(1,danger[i]+dg*f*ev.sev);
  }
- for(const e of E){const d=Math.hypot(e.x-ev.cx,e.y-ev.cy);if(d<=ev.r){{const f=1-d/ev.r;e.en-=18*f*ev.sev;e.hurt=1;learn(e,0,.85,.1);if(R()<.07*f*ev.sev)e.en=-1}}}
+ for(const e of E){const d=Math.hypot(e.x-ev.cx,e.y-ev.cy);if(d<=ev.r){{const f=1-d/ev.r;e.en-=18*f*ev.sev;e.hurt=1;learn(e,0,.85,.1);if(R()<.07*f*ev.sev)e.en=-1;else if(R()<.25*f*ev.sev*P.injury)e.inj=Math.max(e.inj,2+(R()*3|0))}}}
  return ev;
 }
 function expandWorld(side){
@@ -386,6 +439,7 @@ function decide(e){
  if(danger[i]>.28&&R()<.4+.6*e.c[2]){let bd=danger[i];for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=e.x+dx,y=e.y+dy;if(x>=0&&y>=0&&x<W&&y<H){const dv=danger[y*W+x]+R()*.002;if(dv<bd){bd=dv;tx=x;ty=y}}}}
  if(tx<0&&occ[i]>5&&R()<.8){let bw=-1;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const x=e.x+dx,y=e.y+dy;if((dx||dy)&&x>=0&&y>=0&&x<W&&y<H&&terr[y*W+x]!==2){const j=y*W+x,w=(food[j]+.3)*Math.max(.05,1-danger[j]*e.c[0])/(1+occ[j])*(.5+R());if(w>bw){bw=w;tx=x;ty=y}}}}
  if(tx<0&&e.age<144){const c=cg(e);if(c&&(c.x-e.x)**2+(c.y-e.y)**2>9&&R()<.75){tx=c.x;ty=c.y}}
+ if(tx<0&&ANI.length&&e.age>=144&&!e.preg&&(e.en<70||R()<.25)){const v=stg(e.age)[0]+1;let bd=1e9,ta=null;for(const a of ANI){const dx=a.x-e.x,dy=a.y-e.y;if(dx*dx+dy*dy<=v*v){const w=.4+.45*e.g[0]+(e.tool&1?.2:0)-.5*e.g[2]*(a.t===2?1:.3)-(e.inj?.3:0);if(R()<w){const sc=dx*dx+dy*dy+R()*.9;if(sc<bd){bd=sc;ta=a}}}}if(ta){tx=ta.x;ty=ta.y}}
  if(tx<0&&(e.sex===0?fertF(e):fertM(e))&&R()<.3){let bd=1e9,t=null;for(const q of nb(e,10))if(q.sex!==e.sex&&(q.sex===0?fertF(q):fertM(q))&&kinR(e,q)<.25){const d2=(q.x-e.x)**2+(q.y-e.y)**2;const sc=d2+R()*.9;if(d2>2&&sc<bd){bd=sc;t=q}}if(t){tx=t.x;ty=t.y}}
  if(tx<0){const v=stg(e.age)[0];let bd=1e9;for(let dy=-v;dy<=v;dy++)for(let dx=-v;dx<=v;dx++){const d2=dx*dx+dy*dy,x=e.x+dx,y=e.y+dy;if(d2<=v*v&&x>=0&&y>=0&&x<W&&y<H&&food[y*W+x]>.3&&danger[y*W+x]<.5){const sc=d2+R()*.9;if(sc<bd){bd=sc;tx=x;ty=y}}}}
  if(tx<0&&e.mem.length&&R()<.3+.5*e.g[2]){let bd=1e9;for(const p of e.mem){const d2=(p[0]-e.x)**2+(p[1]-e.y)**2;const sc=d2+R()*.9;if(sc<bd){bd=sc;tx=p[0];ty=p[1]}}}
@@ -395,15 +449,19 @@ function decide(e){
   const c=[],w=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const x=e.x+dx,y=e.y+dy;if((dx||dy)&&x>=0&&y>=0&&x<W&&y<H){let wt=Math.max(.02,1-danger[y*W+x]*e.c[0]);if(hungry)wt*=(food[y*W+x]+.3)/(1+occ[y*W+x]);for(const p of e.dmem)if(Math.hypot(p[0]-x,p[1]-y)<2)wt*=1-.6*e.c[0];c.push([x,y]);w.push(wt)}}
   let r=R()*w.reduce((a,b)=>a+b,0),j=0;while(j<w.length-1&&(r-=w[j])>0)j++;[tx,ty]=c[j];
  }
+ if(tx>=0&&((e.inj&&R()<.4)||(e.ill&&R()<.3)))tx=-1;
  if(tx>=0){const dx=Math.sign(tx-e.x),dy=Math.sign(ty-e.y);if(dx||dy){const nx=e.x+dx,ny=e.y+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H){e.en-=.12*MOVE[terr[ny*W+nx]]*stg(e.age)[1];occ[e.y*W+e.x]--;occ[ny*W+nx]++;e.x=nx;e.y=ny;if(P.expand){if(nx===0)EDGE[0]=1;if(nx===W-1)EDGE[1]=1;if(ny===0)EDGE[2]=1;if(ny===H-1)EDGE[3]=1}}}}
 }
 function stepSim(){
  if(!E.length){extinct=true;return hist[hist.length-1]}
  const s=step,arg=6.2831853*((s%12)-1)/12,sf=1+P.season*Math.sin(arg),cold=1+.3*P.season*Math.max(0,-Math.sin(arg)),adj=P.target?Math.max(-1,Math.min(1,(P.target-E.length)/P.target)):0,fm=P.fec*(P.target?Math.max(0,1+1.5*adj):1),mm=P.mort*(P.target?1-.3*adj:1);
- const st={step:s,sig:0,rec:0,warn:0,imi:0,cont:0,b:0,d:0,dis:0,imm:0,gift:0,kgift:0,recip:0,dstv:0,dnat:0,ddis:0,dorp:0};
+ const st={step:s,sig:0,rec:0,warn:0,imi:0,cont:0,b:0,d:0,dis:0,imm:0,gift:0,kgift:0,recip:0,dstv:0,dnat:0,ddis:0,dorp:0,dill:0,dhunt:0,dinj:0,newinf:0,pois:0,newinj:0,hsu:0,hfa:0,obk:0};
  for(let i=0;i<W*H;i++){const c=CAP[terr[i]];if(c&&food[i]<c)food[i]=Math.min(c,food[i]+GROW[terr[i]]*P.growth*sf);if(danger[i]>perm[i])danger[i]=Math.max(perm[i],danger[i]-.015)}
  for(const e of E){e.ate=0;e.hurt=0}
  byId=new Map();for(const e of E)byId.set(e.id,e);
+ if(P.animal>0){const rate=P.animal*(W*H/2400)*.8;let k=Math.floor(rate)+(R()<rate%1?1:0);const capA=Math.floor(W*H/45);while(k-->0&&ANI.length<capA){let x=R()*W|0,y=R()*H|0,n=0;while(terr[y*W+x]===2&&++n<20){x=R()*W|0;y=R()*H|0}if(terr[y*W+x]===2)continue;const r=R();ANI.push({x,y,t:r<.55?0:r<.9?1:2,ttl:24+(R()*36|0)})}}
+ for(const a of ANI){a.ttl--;if(R()<.4){const nx=a.x+(R()*3|0)-1,ny=a.y+(R()*3|0)-1;if(nx>=0&&ny>=0&&nx<W&&ny<H&&terr[ny*W+nx]!==2){a.x=nx;a.y=ny}}}
+ ANI=ANI.filter(a=>a.ttl>0);
  if(force||R()<P.disaster){force=false;const ev=makeDisaster(s);dlog.push(ev);st.dis=1;elog.push({s,t:`${KJ[ev.kind]}が発生（半径${ev.r}・強度${ev.sev.toFixed(2)}、人口${ev.pop0}）`})}
  for(const ev of dlog)if(ev.pop1===null&&s>=ev.step+10)ev.pop1=E.length;
  for(const e of E){if(e.age<36)continue;const d=danger[e.y*W+e.x];if(d>.3){e.en-=d*1.2;e.hurt=1;learn(e,0,.85,.03)}}
@@ -415,7 +473,13 @@ function stepSim(){
  if(EDGE[0]+EDGE[1]+EDGE[2]+EDGE[3]){if(EDGE[0])expandWorld('L');if(EDGE[1])expandWorld('R');if(EDGE[2])expandWorld('T');if(EDGE[3])expandWorld('B');EDGE.fill(0)}
  const claims=new Map();
  for(const e of E){if(e.age<36)continue;const i=e.y*W+e.x;if(food[i]>.05){let a=claims.get(i);if(!a)claims.set(i,a=[]);a.push(e)}}
- for(const [i,a] of claims){if(a.length>1)st.cont++;const sh=food[i]/a.length;for(const e of a){const g=Math.max(0,Math.min(2.5,sh,(100-e.en)/P.eff));e.en=Math.min(100,e.en+g*P.eff);food[i]=Math.max(0,food[i]-g);e.ate=1;remember(e,i%W,i/W|0);learn(e,1,e.g[1],.03)}}
+ for(const [i,a] of claims){if(a.length>1)st.cont++;const sh=food[i]/a.length;for(const e of a){const fx=P.eff*(e.tool&2?1.1:1),g=Math.max(0,Math.min(e.tool&4?3.2:2.5,sh,(100-e.en)/fx));e.en=Math.min(100,e.en+g*fx);food[i]=Math.max(0,food[i]-g);e.ate=1;remember(e,i%W,i/W|0);learn(e,1,e.g[1],.03)}}
+ if(ANI.length){const hm=new Map();for(const e of E){if(e.age<144||e.age>=660||e.preg||e.inj)continue;const k=e.y*W+e.x;let a=hm.get(k);if(!a)hm.set(k,a=[]);a.push(e)}
+  const keep=[];for(const a of ANI){const hs=hm.get(a.y*W+a.x);if(!hs){keep.push(a);continue}const A=ATYPES[a.t],spear=hs.some(h=>h.tool&1),lg=hs.reduce((x,h)=>x+h.lang,0)/hs.length,p=Math.min(.95,.5+.1*Math.min(4,hs.length-1)+(spear?.2:0)+.08*lg-(a.t===2?.1:0));
+   for(const h of hs)h.en-=1.5;
+   if(R()<p){st.hsu++;tot.hunt++;const share=A.food/hs.length;for(const h of hs){h.en=Math.min(100,h.en+share);h.ate=1;if(P.disease>0&&R()<A.tox*(h.tool&2?.3:1)){h.ill=2+(R()*2|0);h.ilk=1;st.pois++;tot.pois++}if(R()<A.dng*.3*(h.tool&1?.5:1)*P.injury){h.inj=2+(R()*3|0);st.newinj++}}}
+   else{st.hfa++;tot.hfail++;for(const h of hs){const sf=h.tool&1?.5:1;if(R()<A.dng*.25*sf*P.injury){h.en=-1;h.dc=6}else if(R()<A.dng*1.2*sf*P.injury){h.inj=2+(R()*3|0);st.newinj++}}if(R()<.7)keep.push(a)}}
+  ANI=keep}
  build();
  for(const e of E){
   if(e.age<36){const c=cg(e);if(c&&c.en>12){e.en=Math.min(60,e.en+.6);c.en-=.45}else e.en-=.3}
@@ -430,16 +494,41 @@ function stepSim(){
  }
  for(const e of E){
   if(e.age<36||!e.ate||(e.g[1]<.55&&e.c[1]<.55)||R()>=.6*e.g[1]+.4*e.c[1])continue;
-  st.sig++;const ns=nb(e,6),k0=ns.length>12?R()*ns.length|0:0;
-  for(let j=0;j<ns.length&&j<12;j++){const o=ns[(k0+j)%ns.length];if(o.age<36)continue;if(R()<.5*o.g[1]+.5*o.c[1]){remember(o,e.x,e.y);learn(o,1,.6,.05);addTr(o,e.id,.06);st.rec++}}
+  st.sig++;const ns=nb(e,4+4*e.lang),k0=ns.length>12?R()*ns.length|0:0;
+  for(let j=0;j<ns.length&&j<12;j++){const o=ns[(k0+j)%ns.length];if(o.age<36)continue;if(R()<(.5*o.g[1]+.5*o.c[1])*(.4+1.2*e.lang)){remember(o,e.x,e.y);learn(o,1,.6,.05);addTr(o,e.id,.06);st.rec++}}
  }
  for(const e of E){
   if(e.age<144||R()>=e.g[1]*.3)continue;
   let bst=null;for(const q of nb(e,4))if(q.age>=144&&(!bst||q.en>bst.en))bst=q;
   if(bst&&bst.en>e.en*1.1){for(let t=0;t<3;t++)e.c[t]=clamp(e.c[t]+.06*(bst.c[t]-e.c[t]));st.imi++}
  }
- for(const e of E){e.age++;e.en-=stg(e.age)[2]*cold+(e.preg?.12:0)}
- const born=[];let np=0;for(const e of E)if(e.preg)np++;
+ {const tf=P.tech;
+  for(const e of E){
+   if(e.age<12)continue;
+   const ns=nb(e,4);
+   if(e.age<36){const c=cg(e);if(c)e.lang+=(c.lang-e.lang)*.04}
+   else{let ls=0;const m=Math.min(6,ns.length);for(let j=0;j<m;j++)ls+=ns[j].lang;e.lang+=((m?ls/m:0)-e.lang)*.05*(e.age<144?2.5:1)+(m?.002*Math.min(1,m/5)*(1-e.lang):-.002);e.lang=e.lang<0?0:e.lang>1?1:e.lang}
+   if(e.age<36||tf<=0)continue;
+   if(e.age>=144&&e.en>50&&R()<.00003*tf*(.5+e.g[0])*(1+e.lang)*(1+Math.min(2,ns.length/4))){const ms=[0,1,2,3].filter(b=>!(e.tool&(1<<b))&&(b!==3||(e.tool&2)));if(ms.length){const b=ms[R()*ms.length|0];e.tool|=1<<b;tot['t'+b]++;elog.push({s,t:`道具「${TOOLS[b].n}」が発明された`})}}
+   const m2=Math.min(4,ns.length),k0=ns.length>4?R()*ns.length|0:0;
+   for(let j=0;j<m2;j++){const o=ns[(k0+j)%ns.length],miss=o.tool&~e.tool;if(!miss||o.lang<.15||e.lang<.1)continue;
+    if(R()<.05*(.5+e.g[1])*(.3+.7*o.lang)*(trust(e,o)>.1?1.5:1)){const bs=[0,1,2,3].filter(b=>(miss&(1<<b))&&(b!==3||(e.tool&2)));if(bs.length){e.tool|=1<<bs[R()*bs.length|0];break}}}
+  }}
+ {const pf=P.disease;
+  if(pf>0&&R()<.006*pf*Math.min(2,E.length/300)){const k=1+(R()*3|0);let cn=0;for(let q=0;q<k;q++){const o=E[R()*E.length|0];if(o&&o.age>=36&&!o.ill&&!o.imm){o.ill=2+(R()*3|0);o.ilk=0;cn++;st.newinf++}}if(cn){st.obk=1;tot.obk++;elog.push({s,t:`感染症が発生（初発${cn}人）`})}}
+  for(const e of E){
+   if(e.imm>0)e.imm--;
+   if(e.ill>0){
+    if(e.ilk===0&&e.age>=36){const beta=.1*pf*(e.tool&2?.7:1);for(const o of nb(e,2))if(!o.ill&&!o.imm&&R()<beta){o.ill=2+(R()*3|0);o.ilk=0;st.newinf++}}
+    e.en-=.6;
+    const old=e.age<60||e.age>=660,pd=.02*(old?3:1)*(e.en<30?2:1)*(e.tool&8?.5:1);
+    if(R()<pd){e.en=-1;e.dc=5}else if(--e.ill===0&&e.ilk===0)e.imm=24;
+   }
+   if(e.inj>0){const pd=.012*(e.en<30?2:1)*(e.tool&8?.5:1);if(R()<pd){e.en=-1;e.dc=7}else e.inj-=(e.tool&8?2:1)}
+   else if(P.injury>0&&e.age>=36&&R()<.003*P.injury*[1,1.2,1.5,2.5][terr[e.y*W+e.x]]*(e.age>=660?1.5:1)){e.inj=2+(R()*3|0);st.newinj++}
+  }}
+ for(const e of E){e.age++;e.en-=stg(e.age)[2]*(1+(cold-1)*(e.tool&2?.6:1))+(e.preg?.12:0)}
+ const born=[],bg=new Array(7).fill(0);let np=0;for(const e of E)if(e.preg)np++;
  for(const e of E){
   if(!e.preg)continue;
   if(e.en<12&&R()<.15){e.preg=0;e.pf=null;tot.mis++;np--;continue}
@@ -447,33 +536,35 @@ function stepSim(){
    const f=e.pf,g=e.g.map((v,j)=>clamp((v+f.g[j])/2+gauss()*.06)),c=e.c.map((v,j)=>clamp((v+f.c[j])/2+gauss()*.04));
    const ch=spawn(e.x,e.y,Math.max(e.gen,f.gen)+1,[e.id,f.id],g,c,Math.max(e.exp,f.exp));ch.en=40;
    ch.mem=[...new Map([...e.mem,...f.mem].map(p=>[p.join(),p])).values()].sort(()=>R()-.5).slice(0,3);
-   born.push(ch);e.pf=null;e.lastBirth=s;st.b++;np--;if(R()<.006)e.en=-1;
+   born.push(ch);bg[Math.min(9,Math.max(3,(e.age/60)|0))-3]++;e.pf=null;e.lastBirth=s;st.b++;np--;if(R()<.006)e.en=-1;
   }
  }
  if(E.length+np+born.length<P.cap)for(const e of E){
-  if(!fertF(e)||R()>.12*fm)continue;
+  if(!fertF(e)||R()>.06*fm)continue;
   const m=nb(e,3).filter(o=>fertM(o)&&kinR(e,o)<.25);if(!m.length)continue;
   const o=m[R()*m.length|0];e.preg=9;e.pf={id:o.id,g:o.g.slice(),c:o.c.slice(),exp:o.exp,gen:o.gen,mem:o.mem.slice()};addTr(e,o.id,.2);addTr(o,e.id,.2);tot.conc++;np++;
  }
  const alive=[];
  for(const e of E){
   let dead=0;const h=HZ[Math.min(e.age,1299)];
-  if(e.en<=0)dead=e.hurt?3:2;else if(e.age<36&&!cg(e)&&R()<.15)dead=4;else if(R()<h*mm)dead=1;
-  if(dead){st.d++;tot.ageDead+=e.age;if(e.age<60)tot.infDead++;if(dead===1)st.dnat++;else if(dead===2)st.dstv++;else if(dead===3)st.ddis++;else st.dorp++}else alive.push(e);
+  if(e.en<=0)dead=e.dc||(e.hurt?3:2);else if(e.age<36&&!cg(e)&&R()<.15)dead=4;else if(R()<h*mm)dead=1;
+  if(dead){st.d++;tot.ageDead+=e.age;if(e.age<60)tot.infDead++;if(dead===1)st.dnat++;else if(dead===2)st.dstv++;else if(dead===3)st.ddis++;else if(dead===4)st.dorp++;else if(dead===5)st.dill++;else if(dead===6)st.dhunt++;else st.dinj++}else alive.push(e);
  }
  E=alive.concat(born);
  if(P.imm&&E.length<12){for(let i=0;i<6;i++){const q=spawn(null,null,0);q.age=192+(R()*300|0);E.push(q)}st.imm=6;tot.imm+=6;elog.push({s,t:'人口が12体未満のため入植者6体を追加'})}
  if(!E.length&&!extinct){extinct=true;elog.push({s,t:'絶滅：全個体が死亡し、自動停止'})}
- tot.b+=st.b;tot.d+=st.d;tot.sig+=st.sig;tot.rec+=st.rec;tot.warn+=st.warn;tot.imi+=st.imi;tot.cont+=st.cont;tot.gift+=st.gift;tot.kgift+=st.kgift;tot.recip+=st.recip;tot.dstv+=st.dstv;tot.dnat+=st.dnat;tot.ddis+=st.ddis;tot.dorp+=st.dorp;
+ tot.b+=st.b;tot.d+=st.d;tot.sig+=st.sig;tot.rec+=st.rec;tot.warn+=st.warn;tot.imi+=st.imi;tot.cont+=st.cont;tot.gift+=st.gift;tot.kgift+=st.kgift;tot.recip+=st.recip;tot.dstv+=st.dstv;tot.dnat+=st.dnat;tot.ddis+=st.ddis;tot.dorp+=st.dorp;tot.dill+=st.dill;tot.dhunt+=st.dhunt;tot.dinj+=st.dinj;tot.newinf+=st.newinf;tot.inj+=st.newinj;
  build();E.forEach((e,k)=>e.k=k);
  const par=E.map((_,k)=>k),f=k=>{while(par[k]!==k)k=par[k]=par[par[k]];return k};
  for(const e of E){if(e.age<36)continue;for(const o of nb(e,3)){if(o.age<36)continue;const a=f(e.k),b=f(o.k);if(a!==b)par[a]=b}}
  const cnt=new Map();for(const e of E){if(e.age<36)continue;const r=f(e.k);cnt.set(r,(cnt.get(r)||0)+1)}
  for(const e of E)e.gs=e.age<36?1:cnt.get(f(e.k));
- const sz=[...cnt.values()],n=E.length||1;let sEn=0,sEx=0,sSo=0,sCa=0,sRb=0,sSn=0,sFr=0,sXp=0,sMm=0,mxg2=0,kids=0,eld=0,pg=0,sAge=0;
- for(const e of E){sEn+=e.en;sEx+=e.g[0];sSo+=e.g[1];sCa+=e.g[2];sRb+=e.c[0];sSn+=e.c[1];sFr+=e.c[2];sXp+=e.exp;sMm+=e.mem.length;if(e.gen>mxg2)mxg2=e.gen;if(e.age<144)kids++;if(e.age>=660)eld++;if(e.preg)pg++;sAge+=e.age}
+ const sz=[...cnt.values()],n=E.length||1;const wg=new Array(7).fill(0);let ill=0,inj=0,sLang=0,spk=0,tl0=0,tl1=0,tl2=0,tl3=0,sEn=0,sEx=0,sSo=0,sCa=0,sRb=0,sSn=0,sFr=0,sXp=0,sMm=0,mxg2=0,kids=0,eld=0,pg=0,sAge=0;
+ for(const e of E){sEn+=e.en;sEx+=e.g[0];sSo+=e.g[1];sCa+=e.g[2];sRb+=e.c[0];sSn+=e.c[1];sFr+=e.c[2];sXp+=e.exp;sMm+=e.mem.length;if(e.gen>mxg2)mxg2=e.gen;if(e.age<144)kids++;if(e.age>=660)eld++;if(e.preg)pg++;sAge+=e.age;if(e.ill)ill++;if(e.inj)inj++;const tq=e.tool;if(tq&1)tl0++;if(tq&2)tl1++;if(tq&4)tl2++;if(tq&8)tl3++;sLang+=e.lang;if(e.lang>.5)spk++;if(e.sex===0&&e.age>=180&&e.age<=599)wg[((e.age/60)|0)-3]++}
  let mg3=0,g4=0;for(const v of sz){if(v>mg3)mg3=v;if(v>=4)g4++}
- Object.assign(st,{pop:E.length,groups:g4,maxg:mg3,en:sEn/n,ex:sEx/n,so:sSo/n,ca:sCa/n,rb:sRb/n,sn:sSn/n,fr:sFr/n,exp:sXp/n,gen:mxg2,mem:sMm/n,kids,eld,preg:pg,agey:sAge/n/12,tgt:P.target,area:W*H});
+ Object.assign(st,{pop:E.length,groups:g4,maxg:mg3,en:sEn/n,ex:sEx/n,so:sSo/n,ca:sCa/n,rb:sRb/n,sn:sSn/n,fr:sFr/n,exp:sXp/n,gen:mxg2,mem:sMm/n,kids,eld,preg:pg,agey:sAge/n/12,tgt:P.target,area:W*H,ill,inj,ani:ANI.length,t0:tl0/n*100,t1:tl1/n*100,t2:tl2/n*100,t3:tl3/n*100,tavg:(tl0+tl1+tl2+tl3)/n,lang:sLang/n,spk:spk/n*100});
+ RW.push({b:bg,w:wg,bt:st.b,dt:st.d,p:E.length});if(RW.length>12)RW.shift();
+ {const L=RW.length,k=12/L;let asf=0;for(let g=0;g<7;g++){let sb=0,sw=0;for(const r of RW){sb+=r.b[g];sw+=r.w[g]}const aw=sw/L;if(aw>0)asf+=sb*k/aw}let sbt=0,sdt=0,sp=0;for(const r of RW){sbt+=r.bt;sdt+=r.dt;sp+=r.p}const ap=sp/L||1;st.tfr=5*asf;st.cbr=sbt*k/ap*1000;st.cdr=sdt*k/ap*1000;st.nir=(st.cbr-st.cdr)/10}
  if(st.gen>mg){mg=st.gen;elog.push({s,t:`第${mg}世代が誕生`})}
  for(const t of[200,400,600])if(st.pop>=t&&!pk[t]){pk[t]=1;elog.push({s,t:`人口が${t}体に到達`})}
  hist.push(st);step++;return st;
@@ -517,13 +608,36 @@ MET.push(
 {k:'kgift',n:'血縁への贈与',col:'#16a34a',g:'贈与・互恵',r:'0〜',d:'贈与のうち、親子・きょうだいへのもの。',h:'血縁選択（血縁を優先する協力）の強さ。'},
 {k:'recip',n:'返報的贈与',col:'#2563eb',g:'贈与・互恵',r:'0〜',d:'以前に贈与してくれた相手に贈り返した回数。',h:'互恵的な関係が育っているかの目安。'},
 {k:'tgt',n:'目標人口',col:'#94a3b8',g:'環境',r:'0〜',d:'設定した目標人口（0は調整なし）。人口と重ねて、どれだけ近いかを見られる。',h:'人口の線が目標の近くに収まれば、調整が効いている。'},
-{k:'area',n:'世界の広さ（マス数）',col:'#0ea5e9',g:'環境',r:'2400〜',d:'世界の総マス数。初期は60×40＝2400で、個体が端に着くたびに広がる。',h:'人口の増加と合わせて見ると、拡張が人口を支えているかが分かる。'});
+{k:'area',n:'世界の広さ（マス数）',col:'#0ea5e9',g:'環境',r:'2400〜',d:'世界の総マス数。初期は60×40＝2400で、個体が端に着くたびに広がる。',h:'人口の増加と合わせて見ると、拡張が人口を支えているかが分かる。'},
+{k:'tfr',n:'合計特殊出生率（TFR）',col:'#be185d',g:'出生・死亡率',r:'0〜',d:'女性1人が一生に産むと見込まれる子の数。15〜49歳の年齢別出生率（5歳区分・直近12か月）の合計×5。',h:'人口が安定する目安は、乳幼児の死亡が多いこの世界では3前後。成長期は5〜8になる。'},
+{k:'cbr',n:'粗出生率（‰/年）',col:'#db2777',g:'出生・死亡率',r:'0〜',d:'人口1000人あたりの年間出生数（直近12か月）。',h:'粗死亡率を上回れば人口は増える。'},
+{k:'cdr',n:'粗死亡率（‰/年）',col:'#475569',g:'出生・死亡率',r:'0〜',d:'人口1000人あたりの年間死亡数（直近12か月）。',h:'飢饉・流行・高齢化で上がる。'},
+{k:'nir',n:'自然増加率（%/年）',col:'#65a30d',g:'出生・死亡率',r:'±',d:'（粗出生率−粗死亡率）÷10。',h:'0%で人口が横ばい。'},
+{k:'ill',n:'感染・中毒中',col:'#16a34a',g:'病気・怪我',r:'0〜',d:'感染症または食中毒にかかっている人数。',h:'流行の大きさ。'},
+{k:'inj',n:'負傷中',col:'#f97316',g:'病気・怪我',r:'0〜',d:'怪我をしている人数。',h:'山岳・狩り・災害で増える。'},
+{k:'newinf',n:'新規感染',col:'#15803d',g:'病気・怪我',r:'0〜',d:'そのステップに新たに感染した人数（食中毒は含まない）。',h:'流行の立ち上がりを示す。'},
+{k:'pois',n:'食中毒',col:'#84cc16',g:'病気・怪我',r:'0〜',d:'そのステップに、獲物を食べて食中毒になった人数。',h:'火の道具があると減る。'},
+{k:'newinj',n:'新規負傷',col:'#ea580c',g:'病気・怪我',r:'0〜',d:'そのステップに新たに怪我をした人数。',h:'槍があると狩りでの負傷が減る。'},
+{k:'dill',n:'病気による死',col:'#166534',g:'死因',r:'0〜',d:'感染症・食中毒で死んだ人数。',h:'薬草があると半分になる。'},
+{k:'dhunt',n:'狩りでの死',col:'#991b1b',g:'死因',r:'0〜',d:'狩りの失敗で死んだ人数。',h:'大型獣ほど危険。'},
+{k:'dinj',n:'負傷による死',col:'#9a3412',g:'死因',r:'0〜',d:'怪我が悪化して死んだ人数。',h:'薬草があると半分になる。'},
+{k:'ani',n:'動物の数',col:'#b5651d',g:'動物・狩り',r:'0〜',d:'現在いる動物（小動物・中型獣・大型獣）の数。',h:'発生頻度の設定で変わる。'},
+{k:'hsu',n:'狩りの成功',col:'#a16207',g:'動物・狩り',r:'0〜',d:'そのステップの狩りの成功数（1回で獲物のエネルギーを仲間と分ける）。',h:'人数が多いほど成功しやすい。'},
+{k:'hfa',n:'狩りの失敗',col:'#7f1d1d',g:'動物・狩り',r:'0〜',d:'そのステップの狩りの失敗数（死亡・負傷の危険がある）。',h:'道具がないと危険が大きい。'},
+{k:'t0',n:'石器・槍の保有率（%）',col:'#78350f',g:'道具・言語',r:'0〜100',d:'槍を知っている個体の割合。',h:'発明され、教え合いで広がる。'},
+{k:'t1',n:'火の保有率（%）',col:'#dc2626',g:'道具・言語',r:'0〜100',d:'火を使える個体の割合。薬草の前提。',h:'食中毒と感染が減る。'},
+{k:'t2',n:'採集具の保有率（%）',col:'#65a30d',g:'道具・言語',r:'0〜100',d:'籠など採集具を使える個体の割合。',h:'1か月に採れる食料が増える。'},
+{k:'t3',n:'薬草の保有率（%）',col:'#0d9488',g:'道具・言語',r:'0〜100',d:'薬草を使える個体の割合。',h:'病気・負傷の死亡率が半分になる。'},
+{k:'tavg',n:'平均道具数',col:'#92400e',g:'道具・言語',r:'0〜4',d:'1個体が知っている道具の数の平均。',h:'世代を超えた技術の蓄積の目安。'},
+{k:'lang',n:'言語の平均',col:'#7c3aed',g:'道具・言語',r:'0〜1',d:'言語の習熟度の個体平均。仲間との会話で育ち、孤立すると薄れる。幼い子は養育者から学ぶ。',h:'高いほど情報共有（通信の範囲・受信）と道具の伝承がうまくいく。'},
+{k:'spk',n:'言語を話す割合（%）',col:'#a855f7',g:'道具・言語',r:'0〜100',d:'言語の習熟度が0.5を超える個体の割合。',h:'子どもが多いと低くなる。'});
 const MK={};MET.forEach(m=>MK[m.k]=m);
-const CH=[{keys:[['pop',0],['en',1]],zero:1},{keys:[['ex',0],['so',0],['ca',0]]},{keys:[['rb',0],['sn',0],['fr',0],['exp',1]]},{keys:[['groups',0],['maxg',1]],zero:1},{keys:[['sig',0],['cont',1]],zero:1},{keys:[['kids',0],['eld',0],['preg',0],['agey',1]],zero:1},{keys:[['dnat',0],['dstv',0],['ddis',0],['dorp',0]],zero:1},{keys:[['gift',0],['kgift',0],['recip',0]],zero:1}];
+const CH=[{keys:[['pop',0],['en',1]],zero:1},{keys:[['ex',0],['so',0],['ca',0]]},{keys:[['rb',0],['sn',0],['fr',0],['exp',1]]},{keys:[['groups',0],['maxg',1]],zero:1},{keys:[['sig',0],['cont',1]],zero:1},{keys:[['kids',0],['eld',0],['preg',0],['agey',1]],zero:1},{keys:[['dnat',0],['dstv',0],['ddis',0],['dorp',0],['dill',0],['dhunt',0],['dinj',0]],zero:1},{keys:[['gift',0],['kgift',0],['recip',0]],zero:1},{keys:[['cbr',0],['cdr',0]],zero:1},{keys:[['tfr',0]],zero:1},{keys:[['ill',0],['inj',0],['ani',1]],zero:1},{keys:[['t0',0],['t1',0],['t2',0],['t3',0],['lang',1]],zero:1}];
 const AV={full:true,x0:0,x1:1,keys:['pop','en'],norm:true,log:false,sm:1,ev:true,hover:null};
 let run=false,frame=0,tab='sim',DL=null,SEL=null,DPS=30,geo={L:44,Rr:10,w:300};
 const clampv=(v,a,b)=>Math.max(a,Math.min(b,v));
 function hsl(v,a=1){return`hsla(${240-240*clamp(v)},85%,50%,${a})`}
+const tcnt=m=>(m&1)+(m>>1&1)+(m>>2&1)+(m>>3&1);
 const cam={x:30,y:20,z:12};let camAuto=true,camDirty=false,inertia=null,tc=null,tci=null;
 function hslRGB(h,s,l){s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return[Math.round(f(0)*255),Math.round(f(8)*255),Math.round(f(4)*255)]}
 const TCOL=[0,1,2,3].map(tt=>Array.from({length:17},(_,l)=>{const f=l/16;return tt===2?[91,143,199]:hslRGB(tt===3?30:tt===1?135:85,tt===3?12:tt===1?45:55,tt===3?55-f*10:tt===1?72-f*38:92-f*42)}));
@@ -544,10 +658,11 @@ function drawMap(fit){
  const md=+$('mode').value,ring=$('cRing').checked,lw=Math.max(.8,z/10);
  for(const e of E){
   const sx=ox+(e.x+.5)*z+(e.age<36?z*.25:0),sy=oy+(e.y+.5)*z;if(sx<-z||sy<-z||sx>cw+z||sy>ch+z)continue;
-  const v=md===0?e.g[1]:md===1?e.c[0]:md===2?e.en/100:md===3?Math.min(1,e.gen/12):md===4?e.c[2]:md===5?(e.sex===0?1:0):Math.min(1,e.age/720);
-  cx.beginPath();cx.arc(sx,sy,Math.max(e.age<36?.8:1.2,e.age<36?z/5:z/2.8),0,6.283);cx.fillStyle=hsl(v);cx.fill();
+  const v=md===0?e.g[1]:md===1?e.c[0]:md===2?e.en/100:md===3?Math.min(1,e.gen/12):md===4?e.c[2]:md===5?(e.sex===0?1:0):md===6?Math.min(1,e.age/720):md===8?tcnt(e.tool)/4:md===9?e.lang:0;
+  cx.beginPath();cx.arc(sx,sy,Math.max(e.age<36?.8:1.2,e.age<36?z/5:z/2.8),0,6.283);cx.fillStyle=md===7?(e.ill&&e.inj?'#dc2626':e.ill?'#16a34a':e.inj?'#f97316':'#3b82f6'):hsl(v);cx.fill();
   if(z>=5||e.gs>=4&&ring){cx.lineWidth=e.gs>=4&&ring?Math.max(1,lw*2):lw;cx.strokeStyle=e.gs>=4&&ring?'#f2b705':'rgba(0,0,0,.45)';cx.stroke()}
  }
+ if($('cAni').checked)for(const a of ANI){const sx=ox+(a.x+.5)*z,sy=oy+(a.y+.5)*z;if(sx<-z||sy<-z||sx>cw+z||sy>ch+z)continue;const r=Math.max(2,z*(.25+.12*a.t));cx.fillStyle=ATYPES[a.t].col;cx.fillRect(sx-r,sy-r,2*r,2*r);cx.strokeStyle='#fff';cx.lineWidth=1;cx.strokeRect(sx-r,sy-r,2*r,2*r)}
  if(SEL!=null){const s=E.find(o=>o.id===SEL);if(s){const sx=ox+(s.x+.5)*z,sy=oy+(s.y+.5)*z,r=Math.max(7,z*.9);cx.beginPath();cx.arc(sx,sy,r,0,6.283);cx.lineWidth=2.5;cx.strokeStyle='#fff';cx.stroke();cx.beginPath();cx.arc(sx,sy,r+2,0,6.283);cx.lineWidth=1;cx.strokeStyle='#000';cx.stroke()}}
  for(const ev of dlog)if(step-ev.step<8){cx.beginPath();cx.arc(ox+(ev.cx+.5)*z,oy+(ev.cy+.5)*z,ev.r*z,0,6.283);cx.strokeStyle='#ff7a00';cx.lineWidth=2.5;cx.setLineDash([6,4]);cx.stroke();cx.setLineDash([])}
 }
@@ -594,7 +709,7 @@ function refreshAna(tables){
  drawChart($('big'),ss,{x0,x1,norm:AV.norm&&ss.length>1,log:AV.log,sm:AV.sm,ev:AV.ev,hover:AV.hover});
  $('alegend').innerHTML=ss.map(s=>`<div><i style="background:${s.col}"></i><b>${MK[s.k].n}</b>　${MK[s.k].d}</div>`).join('')||'上のチェックで指標を選んでください。';
  if(!tables)return;
- tipSet(AV.hover);drawHist();
+ tipSet(AV.hover);drawHist();drawPies();
  $('sum').innerHTML=summary().map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
  const C=[['step','step'],['days','日数'],['pop','人口'],['b','出生'],['d','死亡'],['en','平均E'],['so','協調'],['ex','探索'],['ca','警戒'],['rb','危険回避'],['sn','共有'],['fr','逃避'],['exp','蓄積'],['groups','集団'],['maxg','最大集団'],['sig','通信'],['cont','競合'],['dis','災害']],iv=+$('lvI').value;
  let rows='';for(let i=hist.length-1,c=0;i>=0&&c<120;i-=iv,c++)rows+='<tr>'+C.map(([k])=>`<td>${k==='days'?(hist[i].step*DPS).toLocaleString('ja-JP'):k==='en'?hist[i][k].toFixed(1):fv(hist[i][k])}</td>`).join('')+'</tr>';
@@ -606,17 +721,17 @@ function summary(){
  const n=hist.length;if(!n)return[['状態','未実行']];
  const f=hist[0],l=hist[n-1];let mx=f,mn=f,mg=f,em=0;for(const h of hist){if(h.pop>mx.pop)mx=h;if(h.pop<mn.pop)mn=h;if(h.maxg>mg.maxg)mg=h;if(h.exp>em)em=h.exp}
  const kd={};dlog.forEach(e=>kd[KJ[e.kind]]=(kd[KJ[e.kind]]||0)+1);const a=(k,d=3)=>`${f[k].toFixed(d)} → ${l[k].toFixed(d)}`;
- return[['状態',extinct?`絶滅（step ${step}）`:'存続中'],['経過ステップ',n],['経過時間',`${ymd(n)}（${(n*DPS).toLocaleString('ja-JP')}日・1ステップ＝1か月）`],['現在の人口',l.pop],['最大人口',`${mx.pop}（step ${mx.step}）`],['最小人口',`${mn.pop}（step ${mn.step}）`],['総出生数 / 総死亡数',`${tot.b} / ${tot.d}`],['最大世代',l.gen],['最大集団サイズ',`${mg.maxg}（step ${mg.step}）`],['現在の集団数 / 最大集団',`${l.groups} / ${l.maxg}`],['通信シグナル / 受信',`${tot.sig} / ${tot.rec}`],['危険警告 / 模倣',`${tot.warn} / ${tot.imi}`],['競合マス延べ数',tot.cont],['災害発生数',`${dlog.length}（${Object.entries(kd).map(([k,v])=>k+v).join('・')||'なし'}）`],['入植者総数',tot.imm],['世界の広さ / 拡張回数',`${W}×${H}マス / ${tot.wexp}回`],['出産 / 妊娠 / 流産',`${tot.b} / ${tot.conc} / ${tot.mis}`],['死因（自然・飢餓・災害・孤児）',`${tot.dnat}・${tot.dstv}・${tot.ddis}・${tot.dorp}`],['平均死亡年齢 / 5歳未満の死亡の割合',tot.d?`${(tot.ageDead/tot.d/12).toFixed(1)}歳 / ${(tot.infDead/tot.d*100).toFixed(0)}%`:'-'],['贈与 / 血縁 / 返報的',`${tot.gift} / ${tot.kgift} / ${tot.recip}`],['現在の平均年齢 / 子ども / 高齢者',`${l.agey.toFixed(1)}歳 / ${l.kids} / ${l.eld}`],['協調性 開始→現在',a('so')],['探索性 開始→現在',a('ex')],['警戒性 開始→現在',a('ca')],['危険回避 開始→現在',a('rb')],['共有規範 開始→現在',a('sn')],['逃避反応 開始→現在',a('fr')],['蓄積経験 開始→現在',a('exp')],['蓄積経験の最大値',em.toFixed(3)]];
+ return[['状態',extinct?`絶滅（step ${step}）`:'存続中'],['経過ステップ',n],['経過時間',`${ymd(n)}（${(n*DPS).toLocaleString('ja-JP')}日・1ステップ＝1か月）`],['現在の人口',l.pop],['最大人口',`${mx.pop}（step ${mx.step}）`],['最小人口',`${mn.pop}（step ${mn.step}）`],['総出生数 / 総死亡数',`${tot.b} / ${tot.d}`],['最大世代',l.gen],['最大集団サイズ',`${mg.maxg}（step ${mg.step}）`],['現在の集団数 / 最大集団',`${l.groups} / ${l.maxg}`],['通信シグナル / 受信',`${tot.sig} / ${tot.rec}`],['危険警告 / 模倣',`${tot.warn} / ${tot.imi}`],['競合マス延べ数',tot.cont],['災害発生数',`${dlog.length}（${Object.entries(kd).map(([k,v])=>k+v).join('・')||'なし'}）`],['入植者総数',tot.imm],['合計特殊出生率 / 粗出生率 / 粗死亡率',`${(l.tfr||0).toFixed(2)} / ${(l.cbr||0).toFixed(1)}‰ / ${(l.cdr||0).toFixed(1)}‰`],['延べ感染 / 流行 / 食中毒',`${tot.newinf} / ${tot.obk} / ${tot.pois}`],['延べ負傷',tot.inj],['狩り 成功 / 失敗',`${tot.hunt} / ${tot.hfail}`],['道具の発明回数（槍・火・採集具・薬草）',`${tot.t0}・${tot.t1}・${tot.t2}・${tot.t3}`],['道具の保有率 / 言語の平均',`${l.t0.toFixed(0)}・${l.t1.toFixed(0)}・${l.t2.toFixed(0)}・${l.t3.toFixed(0)}% / ${l.lang.toFixed(2)}`],['世界の広さ / 拡張回数',`${W}×${H}マス / ${tot.wexp}回`],['出産 / 妊娠 / 流産',`${tot.b} / ${tot.conc} / ${tot.mis}`],['死因（自然・飢餓・災害・孤児・病気・狩り・負傷）',`${tot.dnat}・${tot.dstv}・${tot.ddis}・${tot.dorp}・${tot.dill}・${tot.dhunt}・${tot.dinj}`],['平均死亡年齢 / 5歳未満の死亡の割合',tot.d?`${(tot.ageDead/tot.d/12).toFixed(1)}歳 / ${(tot.infDead/tot.d*100).toFixed(0)}%`:'-'],['贈与 / 血縁 / 返報的',`${tot.gift} / ${tot.kgift} / ${tot.recip}`],['現在の平均年齢 / 子ども / 高齢者',`${l.agey.toFixed(1)}歳 / ${l.kids} / ${l.eld}`],['協調性 開始→現在',a('so')],['探索性 開始→現在',a('ex')],['警戒性 開始→現在',a('ca')],['危険回避 開始→現在',a('rb')],['共有規範 開始→現在',a('sn')],['逃避反応 開始→現在',a('fr')],['蓄積経験 開始→現在',a('exp')],['蓄積経験の最大値',em.toFixed(3)]];
 }
 /* export */
-const KEYS=['step','pop','b','d','en','ex','so','ca','rb','sn','fr','exp','gen','mem','groups','maxg','sig','rec','cont','warn','imi','dis','imm','kids','eld','preg','agey','gift','kgift','recip','dstv','dnat','ddis','dorp','tgt','area'];
+const KEYS=['step','pop','b','d','en','ex','so','ca','rb','sn','fr','exp','gen','mem','groups','maxg','sig','rec','cont','warn','imi','dis','imm','kids','eld','preg','agey','gift','kgift','recip','dstv','dnat','ddis','dorp','tgt','area','tfr','cbr','cdr','nir','ill','inj','newinf','pois','newinj','dill','dhunt','dinj','ani','hsu','hfa','t0','t1','t2','t3','tavg','lang','spk'];
 const q=v=>'"'+String(v).replace(/"/g,'""')+'"',r4=v=>typeof v==='number'&&!Number.isInteger(v)?+v.toFixed(4):v,csv=rows=>'\ufeff'+rows.map(r=>r.join(',')).join('\r\n');
 const stName=a=>a<36?'infant':a<144?'child':a<216?'adolescent':a<660?'adult':'elder';
 function buildExport(kind){
  if(kind==='history')return[csv([KEYS.concat(['day'])].concat(hist.map(h=>KEYS.map(k=>r4(h[k])).concat([h.step*DPS]))))];
  if(kind==='disasters')return[csv([['step','kind','cx','cy','radius','severity','pop_before','pop_after_10']].concat(dlog.map(e=>[e.step,e.kind,e.cx,e.cy,e.r,r4(e.sev),e.pop0,e.pop1===null?'':e.pop1])))];
  if(kind==='events')return[csv([['step','event']].concat(elog.map(e=>[e.s,q(e.t)])))];
- if(kind==='agents')return[csv([['id','sex','x','y','age_months','age_years','stage','pregnant_months','energy','generation','parents','exploration','sociability','caution','risk_bias','share_norm','flee_response','experience','known_food_spots','group_size']].concat(E.map(e=>[e.id,e.sex===0?'F':'M',e.x,e.y,e.age,r4(e.age/12),stName(e.age),e.preg,r4(e.en),e.gen,q(e.par.join(' ')),r4(e.g[0]),r4(e.g[1]),r4(e.g[2]),r4(e.c[0]),r4(e.c[1]),r4(e.c[2]),r4(e.exp),e.mem.length,e.gs])))];
+ if(kind==='agents')return[csv([['id','sex','x','y','age_months','age_years','stage','pregnant_months','energy','generation','parents','exploration','sociability','caution','risk_bias','share_norm','flee_response','experience','known_food_spots','group_size','tools','language','ill','injured']].concat(E.map(e=>[e.id,e.sex===0?'F':'M',e.x,e.y,e.age,r4(e.age/12),stName(e.age),e.preg,r4(e.en),e.gen,q(e.par.join(' ')),r4(e.g[0]),r4(e.g[1]),r4(e.g[2]),r4(e.c[0]),r4(e.c[1]),r4(e.c[2]),r4(e.exp),e.mem.length,e.gs,e.tool,r4(e.lang),e.ill,e.inj])))];
  return[JSON.stringify({meta:{seed:curSeed,steps:step,days_per_step:DPS,elapsed_days:step*DPS,extinct,params:P},summary:Object.fromEntries(summary()),history:hist.map(h=>Object.fromEntries(KEYS.map(k=>[k,r4(h[k])]))),disasters:dlog,events:elog},null,1)];
 }
 async function doExport(kind,ext){
@@ -651,8 +766,9 @@ $('aAll').onclick=()=>{AV.full=true;refreshAna()};
 $('aNorm').onchange=e=>{AV.norm=e.target.checked;refreshAna()};$('aLog').onchange=e=>{AV.log=e.target.checked;refreshAna()};$('aEv').onchange=e=>{AV.ev=e.target.checked;refreshAna()};
 $('aSm').onchange=e=>{AV.sm=+e.target.value;refreshAna()};$('lvI').onchange=()=>refreshAna(1);
 /* experiment mode */
-const CK=KEYS.filter(k=>k!=='step'),TR=[['so','協調性'],['ex','探索性'],['ca','警戒性'],['rb','危険回避'],['fr','逃避反応'],['sn','共有規範'],['exp','蓄積経験']],EPAL=['#1f7a8c','#e9724c','#8b5cf6','#16a34a','#d97706'];
+const CK=KEYS.filter(k=>k!=='step'),TR=[['so','協調性'],['ex','探索性'],['ca','警戒性'],['rb','危険回避'],['fr','逃避反応'],['sn','共有規範'],['exp','蓄積経験']],EPAL=['#1f7a8c','#e9724c','#8b5cf6','#16a34a','#d97706','#0ea5e9','#be185d','#64748b'];
 let EXP=null,expBusy=false,expCancel=false;
+const SWK=['growth','disaster','season','eff','fec','target','disease','injury','tech','animal'],MODEKEY={growth:'growth',dis:'disaster',sea:'season',eff:'eff',fec:'fec',tgt:'target',dz:'disease',ij:'injury',tc:'tech',an:'animal'},MODELAB={growth:v=>`食料回復×${v}`,dis:v=>`災害${v}%`,sea:v=>`季節の強さ${v}`,eff:v=>`食料効率${v}`,fec:v=>`妊娠×${v}`,tgt:v=>`目標人口${v}`,dz:v=>`感染症×${v}`,ij:v=>`怪我×${v}`,tc:v=>`道具×${v}`,an:v=>`動物×${v}`};
 const yieldUI=()=>new Promise(r=>setTimeout(r,0)),mean=a=>a.reduce((x,y)=>x+y,0)/a.length,sdv=a=>{if(a.length<2)return 0;const m=mean(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(a.length-1))},med=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2};
 $('eM').innerHTML=MET.filter(m=>CK.includes(m.k)).map(m=>`<option value="${m.k}">${m.n}</option>`).join('');
 function recordRun(c,seed,T){
@@ -669,12 +785,12 @@ async function runExp(){
  let vals=[null];
  if(mode!=='none'){vals=$('eV').value.split(/[,、\s]+/).map(Number).filter(v=>isFinite(v)&&v>=0).slice(0,5);if(!vals.length){$('eMsg').textContent='パラメータの値を入力してください（例：0.6, 1, 1.4）';return}}
  expBusy=true;expCancel=false;run=false;$('bPlay').textContent='▶ 再生';$('eRun').disabled=true;$('eStop').disabled=false;
- const sv={g:P.growth,d:P.disaster,s:P.season,e:P.eff,f:P.fec,t:P.target,i:P.imm};P.imm=false;
- const conds=vals.map(v=>({v,label:mode==='growth'?`食料回復×${v}`:mode==='dis'?`災害${v}%`:mode==='sea'?`季節の強さ${v}`:mode==='eff'?`食料効率${v}`:mode==='fec'?`妊娠×${v}`:mode==='tgt'?`目標人口${v}`:`基準（食料×${sv.g.toFixed(1)}・災害${(sv.d*100).toFixed(1)}%・季節${sv.s.toFixed(1)}）`,runs:[],curves:{}}));
+ const sv=Object.fromEntries(SWK.map(k=>[k,P[k]]));sv.imm=P.imm;P.imm=false;
+ const conds=vals.map(v=>({v,label:mode!=='none'?MODELAB[mode](v):`基準（食料×${sv.growth.toFixed(1)}・災害${(sv.disaster*100).toFixed(1)}%・季節${sv.season.toFixed(1)}）`,runs:[],curves:{}}));
  const total=conds.length*N;let done=0;
  try{
   outer:for(const c of conds){
-   P.growth=mode==='growth'?c.v:sv.g;P.disaster=mode==='dis'?c.v/100:sv.d;P.season=mode==='sea'?c.v:sv.s;P.eff=mode==='eff'?c.v:sv.e;P.fec=mode==='fec'?c.v:sv.f;P.target=mode==='tgt'?c.v:sv.t;
+   for(const k of SWK)P[k]=sv[k];if(mode!=='none')P[MODEKEY[mode]]=mode==='dis'?c.v/100:c.v;
    for(let r=0;r<N;r++){
     if(expCancel)break outer;
     init(s0+r);
@@ -683,7 +799,7 @@ async function runExp(){
     $('eProg').value=done/total*100;$('eMsg').textContent=`実行中 ${done} / ${total}（${c.label}・seed ${s0+r}）`;
     await yieldUI();
    }}
- }finally{P.growth=sv.g;P.disaster=sv.d;P.season=sv.s;P.eff=sv.e;P.fec=sv.f;P.target=sv.t;P.imm=sv.i;camAuto=true;init(parseInt($('seed').value)||0);checkExt();expBusy=false;$('eRun').disabled=false;$('eStop').disabled=true}
+ }finally{for(const k of SWK)P[k]=sv[k];P.imm=sv.imm;camAuto=true;init(parseInt($('seed').value)||0);checkExt();expBusy=false;$('eRun').disabled=false;$('eStop').disabled=true}
  const okc=conds.filter(c=>c.runs.length);
  EXP=okc.length?{conds:okc,T,N,mode}:null;
  $('eMsg').textContent=expCancel?`中止しました（完了 ${done} / ${total}。完了分のみ表示）`:`完了：${total}回を実行しました（現在のシミュレーションはリセットされています）`;
@@ -699,7 +815,7 @@ function drawBand(c,conds,k,T,o={}){
  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
  const cs=getComputedStyle(document.documentElement),mu=o.light?'#5d6b70':(cs.getPropertyValue('--mu').trim()||'#888'),bd=o.light?'#dde3df':(cs.getPropertyValue('--bd').trim()||'#ccc');
- const L=46,Rr=10,Tp=8,Bt=18,pw=w-L-Rr,ph=h-Tp-Bt,band=$('eBand').checked,runs=$('eRuns').checked;
+ const L=46,Rr=10,Tp=8,Bt=18,pw=w-L-Rr,ph=h-Tp-Bt,band=o.band!==undefined?o.band:$('eBand').checked,runs=o.runs!==undefined?o.runs:$('eRuns').checked;
  const st=conds.map(cd=>{const m=[],s=[];for(let i=0;i<T;i++){const v=[];for(const a of cd.curves[k])if(a[i]===a[i])v.push(a[i]);m.push(v.length?mean(v):NaN);s.push(sdv(v))}return{m,s}});
  let lo=Infinity,hi=-Infinity;
  st.forEach(({m,s})=>m.forEach((v,i)=>{if(v===v){lo=Math.min(lo,band?v-s[i]:v);hi=Math.max(hi,band?v+s[i]:v)}}));
@@ -710,7 +826,7 @@ function drawBand(c,conds,k,T,o={}){
  for(let i=0;i<=4;i++){const y=Tp+ph*i/4,v=hi-(hi-lo)*i/4;g.beginPath();g.moveTo(L,y);g.lineTo(w-Rr,y);g.stroke();g.textAlign='right';g.fillText(Math.abs(v)>=100?String(Math.round(v)):v.toFixed(Math.abs(v)>=10?1:2),L-4,y+3)}
  g.textAlign='left';g.fillText('0',L,h-5);g.textAlign='right';g.fillText(String(T-1),w-Rr,h-5);
  g.save();g.beginPath();g.rect(L,Tp,pw,ph);g.clip();
- conds.forEach((cd,j)=>{const col=EPAL[j%5],{m,s}=st[j];
+ conds.forEach((cd,j)=>{const col=EPAL[j%EPAL.length],{m,s}=st[j];
   if(runs){g.globalAlpha=.13;g.strokeStyle=col;g.lineWidth=1;cd.curves[k].forEach(a=>{g.beginPath();let on=0;for(let i=0;i<T;i++){if(a[i]!==a[i]){on=0;continue}on?g.lineTo(X(i),Y(a[i])):g.moveTo(X(i),Y(a[i]));on=1}g.stroke()});g.globalAlpha=1}
   if(band){g.globalAlpha=.18;g.fillStyle=col;let i=0;while(i<T){if(m[i]!==m[i]){i++;continue}let e=i;while(e<T&&m[e]===m[e])e++;g.beginPath();for(let t=i;t<e;t++)t===i?g.moveTo(X(t),Y(m[t]+s[t])):g.lineTo(X(t),Y(m[t]+s[t]));for(let t=e-1;t>=i;t--)g.lineTo(X(t),Y(m[t]-s[t]));g.closePath();g.fill();i=e}g.globalAlpha=1}
   g.strokeStyle=col;g.lineWidth=2;g.beginPath();let on=0;for(let i=0;i<T;i++){if(m[i]!==m[i]){on=0;continue}on?g.lineTo(X(i),Y(m[i])):g.moveTo(X(i),Y(m[i]));on=1}g.stroke()});
@@ -736,19 +852,20 @@ function expBuild(kind){
  conds.forEach(c=>{for(let i=0;i<T;i++){const v=[];for(const a of c.curves[k])if(a[i]===a[i])v.push(a[i]);rows.push([q(c.label),k,i,v.length?r4(mean(v)):'',r4(sdv(v)),v.length])}});return csv(rows);
 }
 $('eRun').onclick=runExp;$('eStop').onclick=()=>{expCancel=true};
-$('eP').onchange=e=>{const v=e.target.value;$('eV').disabled=v==='none';$('eV').value=v==='growth'?'0.6, 1, 1.4':v==='dis'?'0, 0.9, 2.5':v==='sea'?'0, 0.6, 1':v==='eff'?'1.8, 2.1, 2.6':v==='fec'?'0.7, 1, 1.3':v==='tgt'?'0, 300, 500':''};
+$('eP').onchange=e=>{const v=e.target.value;$('eV').disabled=v==='none';$('eV').value=v==='growth'?'0.6, 1, 1.4':v==='dis'?'0, 0.9, 2.5':v==='sea'?'0, 0.6, 1':v==='eff'?'1.8, 2.1, 2.6':v==='fec'?'0.7, 1, 1.3':v==='tgt'?'0, 300, 500':v==='dz'?'0, 0.6, 1.5':v==='ij'?'0, 1, 2':v==='tc'?'0, 1, 2':v==='an'?'0, 1, 2':''};
 ['eM','eBand','eRuns'].forEach(i=>$(i).onchange=renderExp);
 [['ex1','exp_runs'],['ex2','exp_summary'],['ex3','exp_curve']].forEach(([id,k])=>$(id).onclick=()=>doExport(k,'csv'));
 /* extras: days, selection, histogram, presets, png, keys */
 const ymd=s=>`${Math.floor(s/12)}年${s%12}か月`,fmtDays=s=>`${ymd(s)}（${(s*DPS).toLocaleString('ja-JP')}日）`;
 function updExtra(){
+ $('tReal').textContent=fmtMS(rtNow());{const sec=rtNow()/1000;$('tSpd').textContent=sec>2?`再生してからの実時間（平均 ${(RT.steps/sec).toFixed(1)}ステップ/秒）`:'再生してからの実時間'}
  $('wInfo').textContent=`世界 ${W}×${H}マス（拡張${tot.wexp}回）／${cam.z.toFixed(1)}px/マス`;
  $('tDays').textContent=(step*DPS).toLocaleString('ja-JP')+'日';$('tYears').textContent=`＝ ${ymd(step)}経過・${['春','夏','秋','冬'][(step%12)/3|0]}（1ステップ＝1か月）`;
  const si=$('selInfo');if(SEL==null){si.hidden=true;return}
  const e=E.find(o=>o.id===SEL);si.hidden=false;
  if(!e){si.textContent=`選択した個体は死亡しました（${ymd(step)}）。地図をクリックで別の個体を選べます。`;return}
  const kids=E.filter(o=>o.par.includes(e.id)).length,c=byId&&byId.get(e.par[0])||null;
- si.innerHTML=`<b>選択中の個体 #${e.id}（${e.sex===0?'女性':'男性'}）</b>（地図をクリックで変更／空白で解除）<br>年齢 ${(e.age/12).toFixed(1)}歳（${stName(e.age)}）／エネルギー ${e.en.toFixed(0)}／世代 ${e.gen}／親 ${e.par.length?e.par.map(x=>'#'+x).join('・'):'なし（初期個体）'}／生存中の子 ${kids}人${e.preg?`／妊娠中（あと${e.preg}か月）`:''}<br>遺伝子：探索 ${e.g[0].toFixed(2)}・協調 ${e.g[1].toFixed(2)}・警戒 ${e.g[2].toFixed(2)}／文化：危険回避 ${e.c[0].toFixed(2)}・共有 ${e.c[1].toFixed(2)}・逃避 ${e.c[2].toFixed(2)}／蓄積経験 ${e.exp.toFixed(2)}<br>記憶 ${e.mem.length}件／信頼している相手 ${Object.values(e.tr).filter(v=>v>.1).length}人／所属集団 ${e.gs}体／位置 (${e.x},${e.y}) ${['平地','森','水域','山岳'][terr[e.y*W+e.x]]}／危険度 ${danger[e.y*W+e.x].toFixed(2)}`;
+ si.innerHTML=`<b>選択中の個体 #${e.id}（${e.sex===0?'女性':'男性'}）</b>（地図をクリックで変更／空白で解除）<br>年齢 ${(e.age/12).toFixed(1)}歳（${stName(e.age)}）／エネルギー ${e.en.toFixed(0)}／世代 ${e.gen}／親 ${e.par.length?e.par.map(x=>'#'+x).join('・'):'なし（初期個体）'}／生存中の子 ${kids}人${e.preg?`／妊娠中（あと${e.preg}か月）`:''}<br>遺伝子：探索 ${e.g[0].toFixed(2)}・協調 ${e.g[1].toFixed(2)}・警戒 ${e.g[2].toFixed(2)}／文化：危険回避 ${e.c[0].toFixed(2)}・共有 ${e.c[1].toFixed(2)}・逃避 ${e.c[2].toFixed(2)}／蓄積経験 ${e.exp.toFixed(2)}／言語 ${e.lang.toFixed(2)}<br>道具：${[0,1,2,3].filter(b=>e.tool&(1<<b)).map(b=>TOOLS[b].n).join('・')||'なし'}${e.ill?`／${e.ilk?'食中毒':'感染症'}（あと${e.ill}か月）`:''}${e.inj?`／負傷（あと${e.inj}か月）`:''}<br>記憶 ${e.mem.length}件／信頼している相手 ${Object.values(e.tr).filter(v=>v>.1).length}人／所属集団 ${e.gs}体／位置 (${e.x},${e.y}) ${['平地','森','水域','山岳'][terr[e.y*W+e.x]]}／危険度 ${danger[e.y*W+e.x].toFixed(2)}`;
 }
 const HM=[['age','年齢（歳）',0,100,e=>e.age/12],['en','エネルギー',0,100,e=>e.en],['ex','探索性（遺伝子）',0,1,e=>e.g[0]],['so','協調性（遺伝子）',0,1,e=>e.g[1]],['ca','警戒性（遺伝子）',0,1,e=>e.g[2]],['rb','危険回避（文化）',0,1,e=>e.c[0]],['sn','共有規範（文化）',0,1,e=>e.c[1]],['fr','逃避反応（文化）',0,1,e=>e.c[2]],['gen','世代',0,0,e=>e.gen],['gs','所属集団の大きさ',0,0,e=>e.gs]];
 $('hM').innerHTML=HM.map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('');$('hM').onchange=drawHist;
@@ -765,8 +882,8 @@ function drawHist(){
  g.fillStyle='#1f7a8c';bins.forEach((b,i)=>{const bw=pw/nb2,bh=ph*b/(mx||1);g.fillRect(L+i*bw+1,T+ph-bh,bw-2,bh)});
  const m=mean(vals),s=sdv(vals);$('hNote').textContent=`個体数 ${vals.length}／平均 ${m.toFixed(2)}／標準偏差 ${s.toFixed(2)}／最小 ${Math.min(...vals).toFixed(2)}〜最大 ${Math.max(...vals).toFixed(2)}`;
 }
-const PRE={std:[1,.9,.6,2.1,1,1,0],rich:[1.5,.3,.3,2.1,1,1,0],harsh:[.5,1.5,.9,2.1,1,1,0],dis:[1,3,.6,2.1,1,1,0],calm:[1,0,0,2.1,1,1,0],keep:[1.3,.5,.4,2.6,1,.9,300]};
-$('preset').onchange=e=>{const p=PRE[e.target.value];if(!p)return;['sGro','sDis','sSea','sEff','sFec','sMor','sTgt'].forEach((id,k)=>{$(id).value=p[k];$(id).oninput({target:$(id)})})};
+const PRE={std:[1,.9,.6,2.1,1,1,0,.6,1,1,1],rich:[1.5,.3,.3,2.1,1,1,0,.6,1,1,1],harsh:[.5,1.5,.9,2.1,1,1,0,.6,1,1,1],dis:[1,3,.6,2.1,1,1,0,.6,1,1,1],calm:[1,0,0,2.1,1,1,0,.6,1,1,1],keep:[1.3,.5,.4,2.6,1,.9,300,.6,1,1,1],epi:[1,.9,.6,2.1,1,1,0,1.2,1,1,1],plain:[1,.9,.6,2.1,1,1,0,0,0,0,0]};
+$('preset').onchange=e=>{const p=PRE[e.target.value];if(!p)return;['sGro','sDis','sSea','sEff','sFec','sMor','sTgt','sDz','sIj','sTc','sAn'].forEach((id,k)=>{$(id).value=p[k];$(id).oninput({target:$(id)})})};
 $('bPng').onclick=()=>{drawMap();mp.toBlob(async b=>{if(DL&&b){try{await DL.save({filename:`alife_map_seed${curSeed}_step${step}.png`,data:b})}catch(e){}}else $('pngNote').textContent='この環境では直接保存できません。地図を長押し／右クリックで画像として保存してください。'})};
 addEventListener('keydown',ev=>{const t=ev.target&&ev.target.tagName;if(['INPUT','SELECT','TEXTAREA','BUTTON'].includes(t)||tab!=='sim')return;if(ev.key===' '){ev.preventDefault();$('bPlay').onclick()}else if(ev.key==='ArrowRight'||ev.key==='.')$('bStep').onclick();else if(ev.key==='d'||ev.key==='D')$('bDis').onclick()});
 /* report */
@@ -812,6 +929,9 @@ function autoNotes(){
  N.push(`文化の蓄積（個体平均）は ${f.exp.toFixed(2)} から ${l.exp.toFixed(2)} へ変化し、最大世代は ${l.gen} です。`);
  N.push(`人口構成：平均年齢 ${l.agey.toFixed(1)}歳、12歳未満が${l.pop?(l.kids/l.pop*100).toFixed(0):0}%、55歳以上が${l.pop?(l.eld/l.pop*100).toFixed(0):0}%です。死因の内訳（累計）：自然死 ${tot.dnat}・飢餓 ${tot.dstv}・災害や危険 ${tot.ddis}・孤児 ${tot.dorp}。`);
  N.push(tot.gift?`エネルギーの贈与は累計${tot.gift}回（うち血縁${tot.kgift}回、返報的${tot.recip}回）。返報的な贈与が${(tot.recip/tot.gift*100).toFixed(0)}%を占めます。`:'エネルギーの贈与は起きませんでした。');
+ N.push(`出生・死亡：合計特殊出生率は${(l.tfr||0).toFixed(1)}、粗出生率${(l.cbr||0).toFixed(0)}‰、粗死亡率${(l.cdr||0).toFixed(0)}‰（直近12か月）。`);
+ N.push(`病気・怪我・狩り：感染は延べ${tot.newinf}人（流行${tot.obk}回）、食中毒${tot.pois}件、負傷${tot.inj}件、狩りは成功${tot.hunt}回・失敗${tot.hfail}回。死亡は病気${tot.dill}・狩り${tot.dhunt}・負傷${tot.dinj}人です。`);
+ N.push(`道具と言語：槍${l.t0.toFixed(0)}%・火${l.t1.toFixed(0)}%・採集具${l.t2.toFixed(0)}%・薬草${l.t3.toFixed(0)}%の個体が保有し、言語の平均は${l.lang.toFixed(2)}です。`);
  return N;
 }
 function genReport(){
@@ -822,14 +942,14 @@ function genReport(){
  let mxp=0;for(const h of hist)if(h.pop>mxp)mxp=h.pop;
  rpKpi([[String(l.pop),extinct?'最終人口（絶滅）':'現在の人口'],[String(mxp),'最大人口'],[String(l.gen),'最大世代'],[String(l.maxg),'現在の最大集団'],[String(dlog.length),'災害の発生回数'],[(step/12).toFixed(1)+'年','経過時間（'+(step*DPS).toLocaleString('ja-JP')+'日）']]);
  rpHead('1. 実行条件');
- rpTbl([['項目','設定'],['乱数シード',curSeed],['経過ステップ',`${step}（${fmtDays(step)}）`],['時間スケール','1ステップ＝1か月（30日）'],['季節の強さ',P.season.toFixed(1)],['世界の広さ',`${W}×${H}マス（初期60×40・${P.expand?`自動拡張ON・上限${P.maxW}×${P.maxH}`:'拡張OFF'}）`],['人口調整',`食料効率${P.eff.toFixed(1)}／妊娠×${P.fec.toFixed(1)}／死亡×${P.mort.toFixed(1)}／目標人口${P.target||'なし'}`],['食料の回復倍率',P.growth.toFixed(1)],['災害の頻度',(P.disaster*100).toFixed(1)+'%／ステップ'],['絶滅回避（入植者）',P.imm?'ON':'OFF'],['状態',extinct?`絶滅（step ${step}）`:'存続中']],[.35,.65]);
+ rpTbl([['項目','設定'],['乱数シード',curSeed],['経過ステップ',`${step}（${fmtDays(step)}）`],['時間スケール','1ステップ＝1か月（30日）'],['季節の強さ',P.season.toFixed(1)],['世界の広さ',`${W}×${H}マス（初期60×40・${P.expand?`自動拡張ON・上限${P.maxW}×${P.maxH}`:'拡張OFF'}）`],['人口調整',`食料効率${P.eff.toFixed(1)}／妊娠×${P.fec.toFixed(1)}／死亡×${P.mort.toFixed(1)}／目標人口${P.target||'なし'}`],['病気・怪我・道具・動物',`感染症×${P.disease}／怪我×${P.injury}／道具×${P.tech}／動物×${P.animal}`],['食料の回復倍率',P.growth.toFixed(1)],['災害の頻度',(P.disaster*100).toFixed(1)+'%／ステップ'],['絶滅回避（入植者）',P.imm?'ON':'OFF'],['状態',extinct?`絶滅（step ${step}）`:'存続中']],[.35,.65]);
  rpPara('※パラメータは現在の設定値です。実行の途中で変更した場合、過去の分には反映されません。',20,'#5d6b70');
  rpHead('2. 現在の世界');
  const sel=SEL;SEL=null;drawMapFit();SEL=sel;const mw=900,mh=600;rpNeed(mh+20);RP.P.g.drawImage(mp,PM,RP.P.y,mw,mh);RP.P.y+=mh+10;
  rpPara('緑＝平地、濃緑＝森、青＝水域、茶＝山岳、赤＝危険度。個体の色は協調性（青＝低、赤＝高）、金色の縁は4体以上の集団。',20,'#5d6b70');
  rpHead('3. 時系列グラフ');
  const D=(keys)=>keys.map(([k,ax])=>({k,ax,col:MK[k].col}));
- rpCharts([{title:'人口とエネルギー',ss:D([['pop',0],['en',1]]),zero:1},{title:'人口構成',ss:D([['kids',0],['eld',0],['preg',0],['agey',1]]),zero:1},{title:'遺伝子の平均値',ss:D([['ex',0],['so',0],['ca',0]])},{title:'文化的形質の平均値',ss:D([['rb',0],['sn',0],['fr',0],['exp',1]])},{title:'出生と死因',ss:D([['b',0],['dnat',0],['dstv',0],['ddis',0]]),zero:1},{title:'贈与と互恵',ss:D([['gift',0],['kgift',0],['recip',0]]),zero:1},{title:'集団形成',ss:D([['groups',0],['maxg',1]]),zero:1},{title:'協力と競争',ss:D([['sig',0],['cont',1]]),zero:1}]);
+ rpCharts([{title:'人口とエネルギー',ss:D([['pop',0],['en',1]]),zero:1},{title:'人口構成',ss:D([['kids',0],['eld',0],['preg',0],['agey',1]]),zero:1},{title:'出生率と死亡率（‰/年）',ss:D([['cbr',0],['cdr',0]]),zero:1},{title:'合計特殊出生率（TFR）',ss:D([['tfr',0]]),zero:1},{title:'遺伝子の平均値',ss:D([['ex',0],['so',0],['ca',0]])},{title:'文化的形質の平均値',ss:D([['rb',0],['sn',0],['fr',0],['exp',1]])},{title:'死因',ss:D([['dnat',0],['dstv',0],['ddis',0],['dill',0],['dhunt',0],['dinj',0]]),zero:1},{title:'病気・怪我・動物',ss:D([['ill',0],['inj',0],['ani',1]]),zero:1},{title:'道具の保有率と言語',ss:D([['t0',0],['t1',0],['t2',0],['t3',0],['lang',1]]),zero:1},{title:'贈与と互恵',ss:D([['gift',0],['kgift',0],['recip',0]]),zero:1},{title:'集団形成',ss:D([['groups',0],['maxg',1]]),zero:1},{title:'協力と競争',ss:D([['sig',0],['cont',1]]),zero:1}]);
  rpPara('橙色の縦線は災害の発生時点です。',20,'#5d6b70');
  rpHead('4. 集計');
  rpTbl([['指標','値']].concat(summary()),[.38,.62]);
@@ -855,6 +975,83 @@ async function savePdf(){
  else $('rMsg').textContent='この環境ではPDFを直接保存できません。下のプレビュー画像を長押し／右クリックで保存してください。';
 }
 $('rGen').onclick=genReport;$('rPdf').onclick=savePdf;
+/* v3 extras: real time, limit, pies, data save/load/compare */
+let RT={acc:0,t0:null,steps:0},limitSteps=0,limitHit=false;
+const resetRT=()=>{RT={acc:0,t0:null,steps:0}};
+const rtNow=()=>RT.acc+(RT.t0?performance.now()-RT.t0:0);
+const fmtMS=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60,ss=s%60,p=n=>String(n).padStart(2,'0');return(h?h+':':'')+p(m)+':'+p(ss)};
+const canStep=()=>!extinct&&!(limitSteps>0&&step>=limitSteps);
+function readLimit(){const v=+$('lmV').value||0,u=$('lmU').value;limitSteps=v>0?Math.ceil(v*(u==='d'?1:u==='m'?30:360)/30):0;checkExt()}
+$('lmV').oninput=readLimit;$('lmU').onchange=readLimit;
+$('sDz').oninput=e=>{P.disease=+e.target.value;$('vDz').textContent=P.disease.toFixed(1)};
+$('sIj').oninput=e=>{P.injury=+e.target.value;$('vIj').textContent=P.injury.toFixed(1)};
+$('sTc').oninput=e=>{P.tech=+e.target.value;$('vTc').textContent=P.tech.toFixed(1)};
+$('sAn').oninput=e=>{P.animal=+e.target.value;$('vAn').textContent=P.animal.toFixed(1)};
+/* pie charts */
+function pieDraw(g,x,y,r,items){const tt=items.reduce((a,b)=>a+b.v,0)||1;let a0=-Math.PI/2;for(const it of items){const a1=a0+it.v/tt*6.2832;g.beginPath();g.moveTo(x,y);g.arc(x,y,r,a0,a1);g.closePath();g.fillStyle=it.col;g.fill();if(it.v/tt>.06){const am=(a0+a1)/2;g.fillStyle='#fff';g.font='bold 13px system-ui';g.textAlign='center';g.fillText((it.v/tt*100).toFixed(0)+'%',x+Math.cos(am)*r*.62,y+Math.sin(am)*r*.62+4)}a0=a1}g.textAlign='left'}
+function drawPies(){
+ const c=$('pie'),dpr=Math.min(2,window.devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+ if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+ const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+ const cs=getComputedStyle(document.documentElement),mu=cs.getPropertyValue('--mu').trim()||'#888',tx=cs.getPropertyValue('--tx').trim()||'#222',dom=$('pM').value==='dom';
+ const GN=[['探索性','#264653'],['協調性','#8b5cf6'],['警戒性','#e9a23b']],CN=[['危険回避','#2a9d8f'],['共有規範','#d6336c'],['逃避反応','#3b82f6']];
+ const gi=[0,0,0],ci=[0,0,0],gm=[0,0,0],cm=[0,0,0],n=E.length;
+ for(const e of E){let a=0,b=0;for(let k=1;k<3;k++){if(e.g[k]>e.g[a])a=k;if(e.c[k]>e.c[b])b=k}gi[a]++;ci[b]++;for(let k=0;k<3;k++){gm[k]+=e.g[k];cm[k]+=e.c[k]}}
+ const sets=[['遺伝子',GN,dom?gi:gm.map(v=>n?v/n:0)],['文化的形質',CN,dom?ci:cm.map(v=>n?v/n:0)]];
+ const r=Math.min(95,w/4-20,h/2-50);
+ sets.forEach(([title,names,vals],j)=>{const x=w*(j?.75:.25),y=h/2-18;g.fillStyle=tx;g.font='bold 14px system-ui';g.textAlign='center';g.fillText(title,x,18);g.textAlign='left';
+  if(!n){g.fillStyle=mu;g.fillText('個体がいません',x-40,y);return}
+  pieDraw(g,x,y,r,names.map((nm,k)=>({v:vals[k],col:nm[1]})));
+  const tt=vals.reduce((a,b)=>a+b,0)||1;names.forEach((nm,k)=>{const ly=y+r+22+k*17;g.fillStyle=nm[1];g.fillRect(x-r,ly-9,11,11);g.fillStyle=mu;g.font='12px system-ui';g.fillText(`${nm[0]}　${(vals[k]/tt*100).toFixed(1)}%`+(dom?`（${vals[k]}体）`:`（平均 ${vals[k].toFixed(2)}）`),x-r+17,ly)})});
+ $('pNote').textContent=dom?'各個体について、3つの値のうち最も大きい形質を「優勢」とし、その人数の割合を示します（同値は先の項目）。':'3つの形質の個体平均を足して100%にした構成比です。値そのものの大小ではなく、バランスを表します。';
+}
+$('pM').onchange=drawPies;
+/* data: save / load / compare */
+function b64(a){const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function unb64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)}
+function snapshot(){return{format:'alife-save',version:3,savedAt:new Date().toISOString(),meta:{seed:curSeed,step,pop:E.length,W,H,extinct},rng:R.st(),world:{W,H,food:b64(food),terr:b64(terr),danger:b64(danger),perm:b64(perm)},E,ANI,RW,nextId,step,hist,dlog,elog,tot,mg,pk,extinct,P:Object.assign({},P),ui:{lmV:$('lmV').value,lmU:$('lmU').value,mode:$('mode').value}}}
+function syncUI(){const set=(id,v,lab,txt)=>{$(id).value=v;if(lab)$(lab).textContent=txt};
+ set('sGro',P.growth,'vGro',P.growth.toFixed(1));set('sDis',P.disaster*100,'vDis',(P.disaster*100).toFixed(1)+'%');set('sSea',P.season,'vSea',P.season.toFixed(1));set('sEff',P.eff,'vEff',P.eff.toFixed(1));set('sFec',P.fec,'vFec',P.fec.toFixed(1));set('sMor',P.mort,'vMor',P.mort.toFixed(1));set('sTgt',P.target,'vTgt',P.target||'なし');set('sDz',P.disease,'vDz',P.disease.toFixed(1));set('sIj',P.injury,'vIj',P.injury.toFixed(1));set('sTc',P.tech,'vTc',P.tech.toFixed(1));set('sAn',P.animal,'vAn',P.animal.toFixed(1));
+ $('cExp').checked=P.expand;$('cImm').checked=P.imm;$('sMax').value=P.maxW+','+P.maxH;$('sCap').value=String(P.cap)}
+function applyState(o){
+ if(!o||o.format!=='alife-save'||!o.world||!o.E)throw new Error('このアプリの保存ファイルではありません');
+ run=false;$('bPlay').textContent='▶ 再生';
+ W=o.world.W;H=o.world.H;food=unb64(o.world.food,Float32Array);terr=unb64(o.world.terr,Uint8Array);danger=unb64(o.world.danger,Float32Array);perm=unb64(o.world.perm,Float32Array);
+ if(food.length!==W*H||terr.length!==W*H)throw new Error('ファイルの世界データが壊れています');
+ occ=new Int16Array(W*H);EDGE.fill(0);R=mulberry32(o.rng);E=o.E;ANI=o.ANI||[];RW=o.RW||[];nextId=o.nextId;step=o.step;hist=o.hist;dlog=o.dlog||[];elog=o.elog||[];tot=o.tot;mg=o.mg||0;pk=o.pk||{};extinct=!!o.extinct;curSeed=o.meta.seed;force=false;
+ Object.assign(P,o.P);byId=new Map();for(const e of E)byId.set(e.id,e);
+ build();E.forEach((e,k)=>e.k=k);tc=null;camAuto=true;AV.full=true;SEL=null;EXP=null;$('eRes').hidden=true;resetRT();
+ syncUI();if(o.ui){$('lmV').value=o.ui.lmV;$('lmU').value=o.ui.lmU;$('mode').value=o.ui.mode}
+ readLimit();checkExt();render();
+}
+const readText=f=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ng(new Error('ファイルを読み込めませんでした'));r.readAsText(f)});
+async function dlSave(name,text){
+ if(DL){try{await DL.save({filename:name,data:text});return'saved'}catch(e){if(e&&e.code==='declined')return'declined'}}
+ $('dOutBox').hidden=false;$('dOutName').textContent=name;$('dOut').value=text;$('dOut').focus();$('dOut').select();return'shown';
+}
+$('dSave').onclick=async()=>{if(expBusy)return;const text=JSON.stringify(snapshot()),r=await dlSave(`alife_save_seed${curSeed}_step${step}.json`,text);$('dMsg').textContent=r==='saved'?`保存しました（${ymd(step)}・人口${E.length}・${(text.length/1048576).toFixed(1)}MB）。`:r==='declined'?'保存をキャンセルしました。':'この環境では直接保存できないため、内容を表示しました。全選択してコピーし、テキストファイルに貼り付けて保存してください。'};
+async function loadFromText(text,label){try{applyState(JSON.parse(text));$('dMsg').textContent=`${label}を読み込みました。${ymd(step)}・人口${E.length}の状態から再開できます（「シミュレーション」タブで再生）。`}catch(e){$('dMsg').textContent='読み込めませんでした：'+e.message}}
+$('dLoad').onchange=async ev=>{const f=ev.target.files[0];if(!f||expBusy)return;try{await loadFromText(await readText(f),f.name)}catch(e){$('dMsg').textContent=e.message}ev.target.value=''};
+$('dPasteGo').onclick=()=>{if(!expBusy)loadFromText($('dPaste').value,'貼り付けた内容')};
+const CMP=[],CPAL=['#e9724c','#8b5cf6','#16a34a','#d97706','#0ea5e9','#be185d','#64748b'];
+$('dM').innerHTML=MET.filter(m=>CK.includes(m.k)).map(m=>`<option value="${m.k}">${m.n}</option>`).join('');$('dM').onchange=refreshData;$('dCur').onchange=refreshData;
+$('dCmp').onchange=async ev=>{const fs=[...ev.target.files],msg=[];for(const f of fs){try{const o=JSON.parse(await readText(f));if(!o||o.format!=='alife-save'||!o.hist)throw new Error('保存ファイルではありません');if(CMP.length>=6)throw new Error('比較データは6件までです');CMP.push({name:f.name.replace(/\.json$/i,''),meta:o.meta,hist:o.hist,tot:o.tot,P:o.P,extinct:!!o.extinct,step:o.step,dn:(o.dlog||[]).length})}catch(e){msg.push(f.name+'：'+e.message)}}ev.target.value='';$('dCmpMsg').textContent=msg.length?msg.join(' / '):`${CMP.length}件の比較データを読み込みました。`;refreshData()};
+$('dCmpClear').onclick=()=>{CMP.length=0;$('dCmpMsg').textContent='比較データを外しました。';refreshData()};
+function cmpList(){const L=[];if($('dCur').checked&&hist.length)L.push({name:'現在のシミュレーション',meta:{seed:curSeed},hist,tot,P,extinct,step,dn:dlog.length});return L.concat(CMP)}
+function refreshData(){
+ const L=cmpList(),k=$('dM').value;
+ $('dList').innerHTML=CMP.map((d,i)=>`<span class="chip" style="margin-right:12px">${d.name}（seed ${d.meta&&d.meta.seed}・${ymd(d.step)}） <button data-i="${i}" style="padding:0 6px">外す</button></span>`).join('')||'<span class="note">比較データは未読み込みです。</span>';
+ $('dList').querySelectorAll('button').forEach(b=>b.onclick=()=>{CMP.splice(+b.dataset.i,1);refreshData()});
+ if(!L.length){$('dLeg').innerHTML='';$('dTbl').innerHTML='';drawBand($('dC'),[],k,2,{band:false,runs:false});return}
+ const T=Math.max(2,...L.map(d=>d.hist.length));
+ const conds=L.map(d=>{const a=new Float32Array(T).fill(k==='pop'?0:NaN);d.hist.forEach((h,i)=>{if(h[k]!==undefined&&(k==='pop'||h.pop>0))a[i]=h[k]});return{label:d.name,curves:{[k]:[a]}}});
+ drawBand($('dC'),conds,k,T,{band:false,runs:false});
+ $('dLeg').innerHTML=L.map((d,i)=>`<span class="chip" style="margin-right:12px"><i style="background:${EPAL[i%EPAL.length]}"></i>${d.name}</span>`).join('')+`<span class="chip">指標：${MK[k].n}（横軸＝ステップ、12ステップ＝1年）</span>`;
+ const f1=v=>v==null||!isFinite(v)?'-':v.toFixed(1);
+ const rows=L.map((d,i)=>{const h=d.hist,l=h[h.length-1]||{};let mx=0,mn=1e9,mg=0;for(const x of h){if(x.pop>mx)mx=x.pop;if(x.pop<mn)mn=x.pop;if(x.maxg>mg)mg=x.maxg}const t=d.tot||{};
+  return`<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${EPAL[i%EPAL.length]};margin-right:4px"></i>${d.name}</td><td>${d.meta&&d.meta.seed}</td><td>${(d.step/12).toFixed(1)}年</td><td>${d.extinct?'絶滅':'存続'}</td><td>${l.pop}</td><td>${mx}</td><td>${l.gen}</td><td>${t.b}</td><td>${t.d}</td><td>${f1(l.agey)}</td><td>${f1(l.tfr)}</td><td>${t.newinf!==undefined?t.newinf:'-'}</td><td>${f1(l.tavg)}</td><td>${l.lang!==undefined?l.lang.toFixed(2):'-'}</td></tr>`}).join('');
+ $('dTbl').innerHTML='<tr><th>データ</th><th>seed</th><th>経過</th><th>状態</th><th>最終人口</th><th>最大人口</th><th>最大世代</th><th>総出生</th><th>総死亡</th><th>平均年齢</th><th>TFR</th><th>延べ感染</th><th>道具/人</th><th>言語</th></tr>'+rows;
+}
 /* map camera */
 const ptrs=new Map();let pan=null,pinch=null;
 const clampCam=()=>{cam.x=clampv(cam.x,-W*.1,W*1.1);cam.y=clampv(cam.y,-H*.1,H*1.1)};
@@ -896,6 +1093,9 @@ function gifBlob(frames,w,h,cs){
  parts.push(new Uint8Array([0x3B]));return new Blob(parts,{type:'image/gif'});
 }
 let vCancel=false;
+const VT={webm:['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'],mp4:['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4']};
+function pickMime(f){const ok=x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x);return(f==='webm'?VT.webm:f==='mp4'?VT.mp4:VT.webm.concat(VT.mp4)).find(ok)}
+$('vSup').textContent=`この環境で録画できる形式：WebM ${pickMime('webm')?'○':'×'}／MP4 ${pickMime('mp4')?'○':'×'}`;
 function snap(g,GW,GH,cap){
  const sel=SEL;SEL=null;if($('vFit').checked)drawMapFit();else drawMap();SEL=sel;g.drawImage(mp,0,0,GW,GH);
  if(cap){const fs=Math.round(GH*.055);g.font=`bold ${fs}px ${FONT}`;g.textBaseline='top';const t=`${ymd(step)}　人口 ${E.length}`,w=g.measureText(t).width;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(6,6,w+fs,fs*1.6);g.fillStyle='#fff';g.fillText(t,6+fs/2,6+fs*.3)}
@@ -912,10 +1112,10 @@ async function makeGif(){
  if(expBusy)return;const{N,K,F,GW,cap}=vParams(),GH=Math.round(GW*2/3);vBegin();
  const c=document.createElement('canvas');c.width=GW;c.height=GH;const g=c.getContext('2d',{willReadFrequently:true}),frames=[];
  try{for(let f=0;f<N&&!vCancel;f++){
-  for(let k=0;k<K&&!extinct;k++)stepSim();
+  for(let k=0;k<K&&canStep();k++)stepSim();
   snap(g,GW,GH,cap);const d=g.getImageData(0,0,GW,GH).data,ix=new Uint8Array(GW*GH);
   for(let i=0,p=0;i<ix.length;i++,p+=4)ix[i]=((d[p]+25)/51|0)*36+((d[p+1]+25)/51|0)*6+((d[p+2]+25)/51|0);
-  frames.push(lzw(ix));$('vProg').value=(f+1)/N*100;$('vMsg').textContent=`撮影中 ${f+1} / ${N}（${ymd(step)}）`;await yieldUI();if(extinct)break}
+  frames.push(lzw(ix));$('vProg').value=(f+1)/N*100;$('vMsg').textContent=`撮影中 ${f+1} / ${N}（${ymd(step)}）`;await yieldUI();if(!canStep())break}
  }finally{vEnd()}
  if(!frames.length){$('vMsg').textContent='撮影できませんでした。';return}
  const blob=gifBlob(frames,GW,GH,Math.round(100/F));
@@ -924,13 +1124,13 @@ async function makeGif(){
 }
 async function makeVideo(){
  if(expBusy)return;
- const mt=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
- if(!mt){$('vMsg').textContent='この環境では動画の録画（MediaRecorder）が使えません。GIFをお使いください。';return}
+ const fmt=$('vFmt').value,mt=pickMime(fmt);
+ if(!mt){$('vMsg').textContent=fmt==='auto'?'この環境では動画の録画（MediaRecorder）が使えません。GIFをお使いください。':`この環境では${fmt.toUpperCase()}で録画できません。${fmt==='mp4'?'WebM':'MP4'}か「自動」を試してください。`;return}
  const{N,K,F,GW,cap}=vParams(),GH=Math.round(GW*2/3);vBegin();
  const c=document.createElement('canvas');c.width=GW;c.height=GH;const g=c.getContext('2d'),ch=[];
  let rec;try{rec=new MediaRecorder(c.captureStream(F),{mimeType:mt,videoBitsPerSecond:3000000})}catch(e){vEnd();$('vMsg').textContent='録画を開始できませんでした。GIFをお使いください。';return}
  rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};const done=new Promise(r=>{rec.onstop=r});
- try{rec.start();for(let f=0;f<N&&!vCancel;f++){for(let k=0;k<K&&!extinct;k++)stepSim();snap(g,GW,GH,cap);$('vProg').value=(f+1)/N*100;$('vMsg').textContent=`録画中 ${f+1} / ${N}（${ymd(step)}）`;await new Promise(r=>setTimeout(r,1000/F));if(extinct)break}}finally{rec.stop();await done;vEnd()}
+ try{rec.start();for(let f=0;f<N&&!vCancel;f++){for(let k=0;k<K&&canStep();k++)stepSim();snap(g,GW,GH,cap);$('vProg').value=(f+1)/N*100;$('vMsg').textContent=`録画中 ${f+1} / ${N}（${ymd(step)}）`;await new Promise(r=>setTimeout(r,1000/F));if(!canStep())break}}finally{rec.stop();await done;vEnd()}
  const ext=mt.includes('mp4')?'mp4':'webm',blob=new Blob(ch,{type:mt.split(';')[0]});
  if(!blob.size){$('vMsg').textContent='録画データが空でした。GIFをお使いください。';return}
  $('vMsg').textContent=`動画を作成しました（${ext.toUpperCase()}・${(blob.size/1048576).toFixed(1)}MB${extinct?'・絶滅のため途中で終了':''}）`;
@@ -940,7 +1140,7 @@ $('vGif').onclick=makeGif;$('vWebm').onclick=makeVideo;$('vStop').onclick=()=>{v
 $('bPdfQ').onclick=async()=>{if(expBusy)return;showTab('rep');genReport();await savePdf()};$('bGifQ').onclick=()=>showTab('rep');
 
 /* tabs */
-function showTab(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['sim','ana','exp','rep','doc','prog'].forEach(x=>$('tab-'+x).classList.toggle('on',x===t));render()}
+function showTab(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['sim','ana','exp','data','rep','doc','prog'].forEach(x=>$('tab-'+x).classList.toggle('on',x===t));render()}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 CH.forEach((c,i)=>$('c'+(i+1)).onclick=()=>{AV.keys=c.keys.map(a=>a[0]);AV.norm=true;AV.full=true;buildChips();showTab('ana')});
 /* sim UI */
@@ -949,26 +1149,27 @@ function ui(){
  const s=hist[hist.length-1]||{pop:E.length,gen:0,groups:0,maxg:0,exp:0};
  $('tStep').textContent=step;$('tPop').textContent=s.pop;$('tGen').textContent=s.gen;$('tGrp').textContent=s.groups;$('tMax').textContent=s.maxg;$('tExp').textContent=(s.exp||0).toFixed(2);
  $('log').innerHTML=dlog.slice(-8).reverse().map(e=>`<li>step ${e.step} ${KJ[e.kind]}（半径${e.r}・強度${e.sev.toFixed(2)}）人口 ${e.pop0} → ${e.pop1===null?'…':e.pop1}</li>`).join('')||'<li style="list-style:none;color:var(--mu)">まだ災害は起きていません</li>';
- const L=['協調性（遺伝子）','危険回避（文化）','エネルギー','世代','逃避反応（文化）','性別（赤＝女性）','年齢（青＝若い）'][+$('mode').value];
- $('mapLegend').innerHTML=`<span>個体の色：${L}</span><span><i style="background:${hsl(0)}"></i>低</span><span><i style="background:${hsl(1)}"></i>高</span><span><i style="background:#f2b705"></i>集団(4体以上)</span><span><i style="background:#ff7a00"></i>直近の災害範囲</span>`;
+ const L=['協調性（遺伝子）','危険回避（文化）','エネルギー','世代','逃避反応（文化）','性別（赤＝女性）','年齢（青＝若い）','健康状態（青＝健康・緑＝感染・橙＝負傷）','道具の数（青＝0・赤＝4）','言語（青＝低・赤＝高）'][+$('mode').value];
+ $('mapLegend').innerHTML=`<span>個体の色：${L}</span><span><i style="background:${hsl(0)}"></i>低</span><span><i style="background:${hsl(1)}"></i>高</span><span><i style="background:#f2b705"></i>集団(4体以上)</span><span><i style="background:#ff7a00"></i>直近の災害範囲</span><span><i style="background:#b5651d"></i>動物</span>`;
 }
 function checkExt(){
- const x=extinct;$('banner').hidden=!x;
- if(x){run=false;$('bPlay').textContent='▶ 再生';$('banner').textContent=`絶滅しました（step ${step}）。全個体が死亡したため自動停止しました。リセットで再開できます。経過は分析タブで確認・エクスポートできます。`}
- ['bPlay','bStep','bDis'].forEach(i=>$(i).disabled=x);
+ const x=extinct,lh=!x&&limitSteps>0&&step>=limitSteps;limitHit=lh;$('banner').hidden=!(x||lh);
+ if(x||lh){run=false;$('bPlay').textContent='▶ 再生';$('banner').textContent=x?`絶滅しました（step ${step}）。全個体が死亡したため自動停止しました。リセットで再開できます。経過は分析タブで確認・エクスポートできます。`:`設定した時間の上限（${ymd(limitSteps)}）に達したため、自動停止しました。「時間の上限」を変えるか0にすると再開できます。保存して後で続きから再開することもできます。`}
+ ['bPlay','bStep','bDis'].forEach(i=>$(i).disabled=x||lh);
 }
-function render(){if(tab==='sim'){drawMap();charts();ui()}else if(tab==='ana')refreshAna(1);else if(tab==='exp')renderExp()}
+function render(){if(tab==='sim'){drawMap();charts();ui()}else if(tab==='ana')refreshAna(1);else if(tab==='exp')renderExp();else if(tab==='data')refreshData()}
 function tick(){
  if(inertia)stepInertia();
  if(!run&&camDirty&&tab==='sim'){camDirty=false;drawMap()}
- if(run){for(let i=0;i<+$('sSpd').value&&!extinct;i++)stepSim();frame++;checkExt();
-  if(tab==='sim'){drawMap();if(frame%4===0||extinct)charts();ui()}else if(tab==='ana'&&(frame%4===0||extinct))refreshAna(frame%12===0||extinct)}
+ if(run&&!RT.t0)RT.t0=performance.now();else if(!run&&RT.t0){RT.acc+=performance.now()-RT.t0;RT.t0=null}
+ if(run){let ns=0;for(let i=0;i<+$('sSpd').value&&canStep();i++){stepSim();ns++}RT.steps+=ns;frame++;checkExt();
+  if(tab==='sim'){drawMap();if(frame%4===0||extinct)charts();ui()}else if(tab==='ana'&&(frame%4===0||extinct))refreshAna(frame%12===0||extinct);else if(tab==='data'&&frame%12===0)refreshData()}
  requestAnimationFrame(tick);
 }
 $('bPlay').onclick=()=>{if(expBusy)return;run=!run;$('bPlay').textContent=run?'⏸ 停止':'▶ 再生'};
 $('bStep').onclick=()=>{if(expBusy)return;stepSim();checkExt();render()};
 $('bDis').onclick=()=>{if(expBusy)return;force=true;stepSim();checkExt();render()};
-$('bReset').onclick=()=>{if(expBusy)return;camAuto=true;init(+$('seed').value||0);run=false;$('bPlay').textContent='▶ 再生';AV.full=true;checkExt();render()};
+$('bReset').onclick=()=>{if(expBusy)return;camAuto=true;init(+$('seed').value||0);resetRT();run=false;$('bPlay').textContent='▶ 再生';AV.full=true;checkExt();render()};
 $('sSpd').oninput=e=>$('vSpd').textContent=e.target.value;
 $('sGro').oninput=e=>{P.growth=+e.target.value;$('vGro').textContent=P.growth.toFixed(1)};
 $('sSea').oninput=e=>{P.season=+e.target.value;$('vSea').textContent=P.season.toFixed(1)};
