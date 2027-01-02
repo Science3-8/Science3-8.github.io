@@ -293,7 +293,7 @@ $('theme').onclick=()=>{const dark=root.dataset.theme?root.dataset.theme==='dark
 {const c=$('miles').closest('.card');c.parentNode.append(c)}
 // YouTubeサムネイル（ジャケットが取得できないアルバムのみ）
 {const card=document.createElement('div');card.className='card wide';card.innerHTML='<h2>YouTubeのサムネイルで補う</h2><p>ジャケットを取得できないアルバムを、再生数の多い順に一度に20件まで検索します。YouTube Data APIのキーが必要で、アルバム名とアーティスト名がYouTubeに送られます。違う動画が選ばれた場合は、下の一覧で解除するか変更してください。</p><div class="row"><input id="ytkey" type="password" placeholder="APIキー" aria-label="YouTube Data APIのキー"><button id="ytgo">サムネイルを取得</button></div><p id="ytmsg" role="status"></p>';
- document.querySelector('section[data-v="ジャケット"]').append(card)}
+ document.querySelector('section[data-v="ジャケット"]').prepend(card)}
 try{$('ytkey').value=localStorage.getItem('ytkey')||''}catch{}
 const loads=u=>new Promise(ok=>{const i=new Image;i.onload=()=>ok(true);i.onerror=()=>ok(false);i.src=u});
 $('ytgo').onclick=async()=>{const say=t=>$('ytmsg').textContent=t;if(!web()){say('この機能は、ダウンロード版かGitHub Pages版で使えます。');return}
