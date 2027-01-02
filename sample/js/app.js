@@ -219,11 +219,11 @@ let links={};try{links=JSON.parse(localStorage.getItem('links'))||{}}catch{}
 const web=()=>!window.claude?.use;
 const uuid=v=>/^[0-9a-f-]{36}$/i.test(v);
 function coverFor(k,rows){const l=links[k];if(l?.img)return l.img;if(!web())return'';if(l?.yt)return`https://i.ytimg.com/vi/${l.yt}/mqdefault.jpg`;return l?.id?`https://coverartarchive.org/release/${l.id}/front-250`:rows.find(r=>r.cover)?.cover||''}
-const thumb=(u,n)=>{const i=new Image(n,n);i.alt='';i.loading='lazy';i.style.cssText='object-fit:cover;margin-right:8px;vertical-align:middle';i.onerror=()=>i.remove();i.src=u;return i};
-function covers(){if(tab==='アーティスト')return;$('rank').querySelectorAll('li[data-k]').forEach(el=>{const x=cur.L[el.dataset.k],r=x.rows[0],u=coverFor(keyAl(r)[0]?.[0],x.rows);if(u)el.firstElementChild.prepend(thumb(u,40))})}
+const thumb=(u,n)=>{const i=new Image(n,n);i.alt='';i.loading='lazy';i.style.cssText='object-fit:'+(u.includes('i.ytimg.com')?'contain;background:#000':'cover')+';margin-right:8px;vertical-align:middle';i.onerror=()=>i.remove();i.src=u;return i};
+function covers(){if(tab==='アーティスト')return;$('rank').querySelectorAll('li[data-k]').forEach(el=>{const x=cur.L[el.dataset.k],r=x.rows[0],u=coverFor(keyAl(r)[0]?.[0]??keyS(r)[0]?.[0],x.rows);if(u)el.firstElementChild.prepend(thumb(u,40))})}
 function jackets(R){const all_=count(data,keyAl),miss=all_.filter(x=>!links[x.k]&&!x.rows.some(r=>r.cover));
  $('missing').innerHTML=miss.slice(0,40).map(x=>`<li><span>${esc(x.name)}<small>${esc(x.sub)}（${x.n}回）</small></span><button data-al="${esc(x.k)}">検索</button></li>`).join('')||'<li>ありません</li>';
- $('linked').innerHTML=all_.filter(x=>links[x.k]).map(x=>`<li><span>${esc(x.name)}<small>${esc(links[x.k].title||'手元の画像')}</small></span><span><button data-al="${esc(x.k)}">変更</button> <button data-un="${esc(x.k)}">解除</button></span></li>`).join('')||'<li>まだありません</li>'}
+ $('linked').innerHTML=targets().filter(x=>links[x.k]).map(x=>`<li><span>${esc(x.name)}<small>${esc(links[x.k].title||'手元の画像')}</small></span><span><button data-al="${esc(x.k)}">変更</button> <button data-un="${esc(x.k)}">解除</button></span></li>`).join('')||'<li>まだありません</li>'}
 function saveLinks(){try{localStorage.setItem('links',JSON.stringify(links))}catch{$('mkmsg').textContent='ブラウザの保存容量が足りません。設定をファイルに保存してください。'}draw()}
 let last=0;async function mb(path){const wait=last+1100-Date.now();last=Date.now()+Math.max(0,wait);if(wait>0)await new Promise(r=>setTimeout(r,wait));const r=await fetch('https://musicbrainz.org/ws/2/'+path);if(!r.ok)throw 0;return r.json()}
 const credit=r=>(r['artist-credit']||[]).map(a=>a.name+(a.joinphrase||'')).join('');
@@ -249,7 +249,9 @@ async function collage(){const n=+$('size').value,L=count(picks||[],keyAl).slice
  await Promise.all(L.map((x,i)=>new Promise(done=>{const X=i%n*S,Y=Math.floor(i/n)*S,text=()=>{g.fillStyle='#e8eefb';g.font=`700 ${S/13}px sans-serif`;g.fillText(x.name,X+16,Y+S/2,S-32);g.fillText(x.sub,X+16,Y+S/2+S/9,S-32);done()},u=coverFor(x.k,x.rows);if(!u)return text();const m=new Image;m.crossOrigin='anonymous';m.onload=()=>{const d=Math.min(m.width,m.height);g.drawImage(m,(m.width-d)/2,(m.height-d)/2,d,d,X,Y,S,S);done()};m.onerror=text;m.src=u})));
  try{const b=await new Promise(r=>c.toBlob(r,'image/png'));$('mkview').src=c.toDataURL('image/jpeg',.85);$('mkview').hidden=false;if(dl)await dl.save({filename:'collage.png',data:b});else if(web()){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='collage.png';a.click()}else throw 0;$('mkmsg').textContent='画像を書き出しました。'}catch{$('mkmsg').textContent='保存できませんでした。プレビューを長押しか右クリックで保存してください。'}}
 $('mk').onclick=collage;
-const pick=k=>count(data,keyAl).find(x=>x.k===k);
+const keyS=r=>r.al?[]:[['s:'+keyT(r)[0][0],r.t,r.a]];
+const targets=()=>[...count(data,keyAl),...count(data,keyS)].sort((a,b)=>b.n-a.n);
+const pick=k=>targets().find(x=>x.k===k);
 $('missing').onclick=$('linked').onclick=e=>{const d=e.target.dataset;if(d.al!==undefined)search(pick(d.al));else if(d.un!==undefined){delete links[d.un];saveLinks()}};
 function presets(){const first=all[0].day,last=all.at(-1).day,L=[['全期間',first,last]];
  for(const y of [...new Set(all.map(r=>r.day.slice(0,4)))])L.push([y+'年',y+'-01-01',y+'-12-31']);
@@ -262,7 +264,7 @@ function compare(){$('cmp').querySelectorAll('[data-side]').forEach(e=>{const [f
  e.querySelector('div').innerHTML=`<p>${r.length}回、1日あたり${n?(r.length/n).toFixed(1):0}回</p><ol>${list(count(r,keyA))}</ol>`})}
 function initCompare(){const first=all[0].day,last=all.at(-1).day,mid=day(new Date((+all[0].d+ +all.at(-1).d)/2));
  $('cmp').innerHTML=[['期間A',first,mid],['期間B',mid,last]].map(([n,f,t])=>`<div data-side><b>${n}</b><div class="row"><input type="date" value="${f}" aria-label="${n}の開始"><input type="date" value="${t}" aria-label="${n}の終了"></div><div></div></div>`).join('');compare()}
-function detail(x){if(tab==='アルバム'){albumInfo(x);$('detail').insertAdjacentHTML('beforeend',finder(x.name+' '+x.sub));return}const all_=data.filter(r=>[keyA,keyT,keyAl][tab==='アーティスト'?0:tab==='アルバム'?2:1](r).some(k=>k[0]===x.k)),m=count(all_,r=>[[mon(r),mon(r),'']]).sort((a,b)=>a.k.localeCompare(b.k)),h=count(all_,r=>[[r.d.getHours(),r.d.getHours()+'時台','']])[0],max=Math.max(...m.map(v=>v.n));
+function detail(x){if(tab!=='アーティスト'&&tab!=='アルバム')setTimeout(()=>{const r=x.rows[0],u=coverFor(keyAl(r)[0]?.[0]??keyS(r)[0]?.[0],x.rows);if(u)$('detail').querySelector('h2')?.after(thumb(u,180))});if(tab==='アルバム'){albumInfo(x);$('detail').insertAdjacentHTML('beforeend',finder(x.name+' '+x.sub));return}const all_=data.filter(r=>[keyA,keyT,keyAl][tab==='アーティスト'?0:tab==='アルバム'?2:1](r).some(k=>k[0]===x.k)),m=count(all_,r=>[[mon(r),mon(r),'']]).sort((a,b)=>a.k.localeCompare(b.k)),h=count(all_,r=>[[r.d.getHours(),r.d.getHours()+'時台','']])[0],max=Math.max(...m.map(v=>v.n));
  $('detail').innerHTML=`<h2>${esc(x.name)}</h2><p>全期間で${all_.length}回。初めて聴いた日は${all_[0].day}、最後は${all_.at(-1).day}。よく聴くのは${h.name}です。</p><ol>${m.map(v=>li(v.n,'',v.name,max)).join('')}</ol>`;$('detail').insertAdjacentHTML('beforeend',finder((x.name+' '+x.sub).trim()));$('dlg').showModal()}
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d);
 async function csv(name,rows){const text='\ufeff'+rows.map(r=>r.map(v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(',')).join('\r\n');
@@ -292,17 +294,32 @@ const root=document.documentElement;try{const v=localStorage.getItem('theme');if
 $('theme').onclick=()=>{const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;root.dataset.theme=dark?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch{}};
 {const c=$('miles').closest('.card');c.parentNode.append(c)}
 // YouTubeサムネイル（ジャケットが取得できないアルバムのみ）
-{const card=document.createElement('div');card.className='card wide';card.innerHTML='<h2>YouTubeのサムネイルで補う</h2><p>ジャケットを取得できないアルバムを、再生数の多い順に一度に20件まで検索します。YouTube Data APIのキーが必要で、アルバム名とアーティスト名がYouTubeに送られます。違う動画が選ばれた場合は、下の一覧で解除するか変更してください。</p><div class="row"><input id="ytkey" type="password" placeholder="APIキー" aria-label="YouTube Data APIのキー"><button id="ytgo">サムネイルを取得</button></div><p id="ytmsg" role="status"></p>';
+{const card=document.createElement('div');card.className='card wide';card.innerHTML='<h2>YouTubeのサムネイルで補う</h2><p>ジャケットを取得できないアルバムと、アルバム名のない曲を、再生数の多い順に一度に20件まで検索します。YouTube Data APIのキーが必要で、アルバム名とアーティスト名がYouTubeに送られます。違う動画が選ばれた場合は、下の一覧で解除するか変更してください。</p><div class="row"><input id="ytkey" type="password" placeholder="APIキー" aria-label="YouTube Data APIのキー"><button id="ytgo">サムネイルを取得</button></div><p id="ytmsg" role="status"></p>';
  document.querySelector('section[data-v="ジャケット"]').prepend(card)}
 try{$('ytkey').value=localStorage.getItem('ytkey')||''}catch{}
 const loads=u=>new Promise(ok=>{const i=new Image;i.onload=()=>ok(true);i.onerror=()=>ok(false);i.src=u});
 $('ytgo').onclick=async()=>{const say=t=>$('ytmsg').textContent=t;if(!web()){say('この機能は、ダウンロード版かGitHub Pages版で使えます。');return}
  const key=$('ytkey').value.trim();if(!key){say('APIキーを入力してください。');return}try{localStorage.setItem('ytkey',key)}catch{}
  $('ytgo').disabled=true;let used=0,hit=0;
- try{for(const x of count(data,keyAl)){if(used>=20)break;if(links[x.k])continue;say(`確認中… ${x.name}`);const u=coverFor(x.k,x.rows);if(u&&await loads(u))continue;
-   used++;const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&q='+encodeURIComponent(x.name+' '+x.sub)+'&key='+encodeURIComponent(key));
+ try{for(const x of targets()){if(used>=20)break;if(links[x.k])continue;say(`確認中… ${x.name}`);const u=coverFor(x.k,x.rows);if(u&&await loads(u))continue;
+   used++;spend(1);const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&q='+encodeURIComponent(x.name+' '+x.sub)+'&key='+encodeURIComponent(key));
+   if(!r.ok){const why=await r.text();if(/quota|rateLimit/i.test(why))spend(100)}
    if(!r.ok)throw Error(r.status===403||r.status===429?'キーの設定か1日の上限を確認してください':'HTTP '+r.status);
    const v=(await r.json()).items?.[0];if(v&&/^[\w-]{11}$/.test(v.id.videoId)){links[x.k]={yt:v.id.videoId,title:'YouTube: '+new DOMParser().parseFromString(v.snippet.title,'text/html').body.textContent};hit++;saveLinks()}}
   say(`${used}件を検索し、${hit}件のサムネイルを設定しました。`)}catch(e){say(`中断しました（${e.message}）。設定できたのは${hit}件です。`)}
  $('ytgo').disabled=false};
+// 取得済みの一覧と残り回数
+const ptDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
+let usage={d:'',n:0};try{usage=JSON.parse(localStorage.getItem('ytuse'))||usage}catch{}
+function left(){if(usage.d!==ptDay())usage={d:ptDay(),n:0};return Math.max(0,100-usage.n)}
+function spend(n){left();usage.n=Math.min(100,usage.n+n);try{localStorage.setItem('ytuse',JSON.stringify(usage))}catch{}showLeft()}
+function showLeft(){$('ytleft').textContent=`本日の検索は残り約${left()}回です（100回のうち）。このブラウザで数えた目安で、日本時間の16時か17時に戻ります。`}
+$('ytmsg').insertAdjacentHTML('beforebegin','<p id="ytleft"></p>');
+$('ytmsg').insertAdjacentHTML('afterend','<h2 id="ytcount"></h2><ol id="ytlist"></ol>');
+showLeft();
+function ytList(){const L=targets().filter(x=>links[x.k]?.yt);$('ytcount').textContent=`サムネイルを取得したアルバムと曲（${L.length}件）`;
+ $('ytlist').replaceChildren(...L.map(x=>{const l=document.createElement('li');l.innerHTML=`<span>${esc(x.name)}<small>${esc(x.sub)}</small><br><small>${x.k.startsWith('s:')?'曲単位（'+x.n+'回）':'曲: '+esc([...new Set(x.rows.map(r=>r.t))].slice(0,5).join('、'))}</small><br><small>${esc(links[x.k].title||'')}</small></span><span style="flex:none"><button data-al="${esc(x.k)}">変更</button> <button data-un="${esc(x.k)}">解除</button></span>`;
+  if(web())l.firstElementChild.prepend(thumb(`https://i.ytimg.com/vi/${links[x.k].yt}/mqdefault.jpg`,64));return l}))}
+$('ytlist').onclick=$('missing').onclick;
+const listDraw=draw;draw=()=>{listDraw();ytList();showLeft()};
 restore();
